@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Operator login · Living Water</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/css/app.css">
+  </head>
+  <body class="login-body">
+    <main class="login-card">
+      <img src="/assets/logo.webp" alt="Living Water Church" width="56" height="56">
+      <h1>Operator login</h1>
+      <p>Enter the church operator password to run the live console. Phones and the projector stay on the public follow link — they do not need this password.</p>
+      <p class="status" id="login-error" hidden>Wrong password.</p>
+      <form method="post" action="/api/login">
+        <label>
+          Password
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            autofocus
+          >
+        </label>
+        <button class="btn primary" type="submit">Sign in</button>
+      </form>
+      <details class="forgot">
+        <summary>Forgot the password?</summary>
+        <p>This is one church password, not personal logins. There is no email reset.</p>
+        <p>
+          Set a new operator password as <strong>ADMIN_PASSWORD</strong> under
+          <a href="https://cursor.com/dashboard/apps/security/secrets">Apps → App Secrets</a>,
+          then sign in with that new password. Phones and the projector do not use it.
+        </p>
+      </details>
+      <p class="help">
+        <a href="/present.html">Open the public projector</a>
+      </p>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.search);
+      if (params.get("error")) {
+        const el = document.querySelector("#login-error");
+        el.hidden = false;
+      }
+      if (params.get("forgot") || location.hash === "#forgot") {
+        const forgot = document.querySelector(".forgot");
+        if (forgot) {
+          forgot.open = true;
+        }
+      }
+    </script>
+  </body>
+</html>
