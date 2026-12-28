@@ -408,6 +408,11 @@ async function start() {
 }
 
 document.querySelector("#open-projector").addEventListener("click", () => {
+  const touchLayout = window.matchMedia("(max-width: 1100px)").matches;
+  if (touchLayout) {
+    window.open("present.html", "_blank");
+    return;
+  }
   window.open("present.html", "lw-projector", "popup=yes,width=1280,height=720");
 });
 document.querySelector("#show-logo").addEventListener("click", () => setMode("logo"));
