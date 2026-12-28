@@ -67,6 +67,12 @@ button {
   font-size: 0.85rem;
 }
 
+#phone-status {
+  margin-top: 0.2rem;
+  color: var(--accent-2);
+  font-size: 0.8rem;
+}
+
 .header-actions {
   display: flex;
   gap: 0.6rem;

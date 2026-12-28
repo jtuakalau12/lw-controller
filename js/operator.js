@@ -23,6 +23,7 @@ const els = {
   preview: document.querySelector("#preview"),
   nextPreview: document.querySelector("#next-preview"),
   liveLabel: document.querySelector("#live-label"),
+  phoneStatus: document.querySelector("#phone-status"),
   songTitle: document.querySelector("#song-title"),
   songLanguage: document.querySelector("#song-language"),
   songBody: document.querySelector("#song-body"),
@@ -452,6 +453,16 @@ sync.onMessage((message) => {
   if (message?.type === "hello") {
     sync.publish(currentState());
   }
+});
+
+sync.onStatus((status) => {
+  if (!els.phoneStatus) {
+    return;
+  }
+  els.phoneStatus.textContent =
+    status === "online"
+      ? "Phones will follow this screen"
+      : "Connecting phones…";
 });
 
 document.addEventListener("keydown", (event) => {

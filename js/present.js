@@ -7,6 +7,7 @@ const title = document.querySelector("#title");
 const lines = document.querySelector("#lines");
 const footer = document.querySelector("#footer");
 const sync = createSync("projector");
+let awaitingRemote = !sync.readState();
 
 function render(state) {
   const live = state || IDLE_STATE;
@@ -27,17 +28,37 @@ function render(state) {
       lines.append(p);
     }
   }
-  footer.textContent = live.mode === "live" ? live.footer || "" : "";
+  if (live.mode === "live") {
+    footer.textContent = live.footer || "";
+  } else if (awaitingRemote) {
+    footer.textContent = "Waiting for live slides";
+  } else {
+    footer.textContent = "";
+  }
 }
 
 sync.onMessage((message) => {
   if (message?.type === "state") {
+    awaitingRemote = false;
     render(message.state);
+  }
+});
+
+sync.onStatus((status) => {
+  if (awaitingRemote && status === "online") {
+    footer.textContent = "Waiting for live slides";
   }
 });
 
 render(sync.readState() || IDLE_STATE);
 sync.hello();
+const helloTimer = setInterval(() => {
+  if (!awaitingRemote) {
+    clearInterval(helloTimer);
+    return;
+  }
+  sync.hello();
+}, 2000);
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "f" || event.key === "F") {
