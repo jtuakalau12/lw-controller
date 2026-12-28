@@ -92,6 +92,11 @@ button {
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.header-actions form {
+  margin: 0;
 }
 
 .btn {
@@ -467,6 +472,15 @@ textarea {
     gap: 0.45rem;
   }
 
+  .app-header .header-actions form {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .app-header .header-actions form .btn {
+    width: 100%;
+  }
+
   .app-header .header-actions .btn {
     width: 100%;
     min-height: 44px;
@@ -554,4 +568,69 @@ textarea {
   .next-preview {
     min-height: min(56px, 16vh);
   }
+}
+
+.login-body {
+  min-height: 100vh;
+  height: auto;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.login-card {
+  width: min(28rem, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 1.6rem 1.5rem 1.4rem;
+}
+
+.login-card img {
+  display: block;
+  margin-bottom: 0.8rem;
+}
+
+.login-card h1 {
+  margin: 0 0 0.6rem;
+  font-size: 1.35rem;
+}
+
+.login-card p {
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.login-card .btn {
+  margin-top: 0.4rem;
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+}
+
+.login-card a.help,
+.login-card .help a {
+  color: var(--accent);
+}
+
+.login-card .forgot {
+  margin: 1rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.login-card .forgot summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.login-card .forgot p {
+  margin: 0.55rem 0 0;
+}
+
+.login-card .forgot a {
+  color: var(--accent);
 }

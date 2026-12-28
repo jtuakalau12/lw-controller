@@ -1,4 +1,5 @@
 import { connectMqtt, DEFAULT_URLS } from "./mqtt.js";
+import { fetchPresentKey, verifyStateMessage } from "./verify.js";
 
 const CHANNEL = "lw-presentation";
 const STATE_KEY = "lw-presentation-live";
@@ -26,6 +27,8 @@ export function createSync(role) {
   const listeners = new Set();
   const statusListeners = new Set();
   let lastTs = 0;
+  let presentKey = null;
+  let keyPromise = null;
 
   function emit(message) {
     for (const listener of listeners) {
@@ -39,7 +42,23 @@ export function createSync(role) {
     }
   }
 
-  function acceptRemote(raw) {
+  function loadKey() {
+    if (presentKey || keyPromise) {
+      return keyPromise;
+    }
+    keyPromise = fetchPresentKey()
+      .then((key) => {
+        presentKey = key;
+        return key;
+      })
+      .catch(() => {
+        keyPromise = null;
+        return null;
+      });
+    return keyPromise;
+  }
+
+  async function acceptSigned(raw) {
     let message;
     try {
       message = JSON.parse(raw);
@@ -49,7 +68,14 @@ export function createSync(role) {
     if (!message || typeof message !== "object") {
       return;
     }
-    if (message.type === "state" && typeof message.ts === "number") {
+    const key = presentKey || (await loadKey());
+    if (!key) {
+      return;
+    }
+    if (!(await verifyStateMessage(message, key))) {
+      return;
+    }
+    if (typeof message.ts === "number") {
       if (message.ts < lastTs) {
         return;
       }
@@ -76,9 +102,13 @@ export function createSync(role) {
     urls: MQTT_URLS,
     topic: MQTT_TOPIC,
     clientId: randomId(role),
-    onMessage: acceptRemote,
+    onMessage: (raw) => {
+      acceptSigned(raw);
+    },
     onStatus: emitStatus,
   });
+
+  loadKey();
 
   return {
     role,
@@ -88,12 +118,23 @@ export function createSync(role) {
       const message = { type: "state", state, ts };
       localStorage.setItem(STATE_KEY, JSON.stringify(state));
       channel?.postMessage(message);
-      mqtt.publish(JSON.stringify(message), { retain: true });
+      if (role !== "operator") {
+        return Promise.resolve();
+      }
+      return fetch("/api/live", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ state }),
+      }).then((response) => {
+        if (response.status === 401) {
+          window.location.href = "/login.html";
+        }
+      });
     },
     hello() {
       const message = { type: "hello", role, ts: Date.now() };
       channel?.postMessage(message);
-      mqtt.publish(JSON.stringify(message), { retain: false });
     },
     onMessage(listener) {
       listeners.add(listener);
@@ -110,6 +151,9 @@ export function createSync(role) {
       } catch {
         return null;
       }
+    },
+    close() {
+      mqtt.close();
     },
   };
 }

@@ -8,7 +8,7 @@ import {
   songBodyFromSections,
   songSlides,
 } from "./songs.js";
-import { createSync, IDLE_STATE } from "./sync.js";
+import { createSync, IDLE_STATE } from "/js/sync.js";
 
 const SERVICE_KEY = "lw-presentation-service";
 const sync = createSync("operator");
@@ -394,8 +394,8 @@ function showTab(name) {
 
 async function start() {
   const [bibleResponse, songResponse] = await Promise.all([
-    fetch("data/bible.json"),
-    fetch("data/songs.json"),
+    fetch("/data/bible.json"),
+    fetch("/data/songs.json"),
   ]);
   bible = await bibleResponse.json();
   const songData = await songResponse.json();
@@ -410,10 +410,10 @@ async function start() {
 document.querySelector("#open-projector").addEventListener("click", () => {
   const touchLayout = window.matchMedia("(max-width: 1100px)").matches;
   if (touchLayout) {
-    window.open("present.html", "_blank");
+    window.open("/present.html", "_blank");
     return;
   }
-  window.open("present.html", "lw-projector", "popup=yes,width=1280,height=720");
+  window.open("/present.html", "lw-projector", "popup=yes,width=1280,height=720");
 });
 document.querySelector("#show-logo").addEventListener("click", () => setMode("logo"));
 document.querySelector("#show-blank").addEventListener("click", () => setMode("blank"));

@@ -2,33 +2,46 @@
 
 Live song and Bible presentation app for Living Water Church.
 
-The operator screen builds the service order and advances slides. The projector screen shows lyrics or Tongan Bible verses in a second window.
+The operator screen builds the service order and advances slides. It requires the church operator password, checked on the server. The projector screen is public: phones and the display follow live lyrics or Tongan Bible verses without signing in.
+
+Live slides on the phone channel are signed with that same password. Knowing the MQTT topic is not enough to push slides.
 
 ## Live
 
-- Operator: https://jtuakalau12.github.io/lwchurch/
-- Projector / phones: https://jtuakalau12.github.io/lwchurch/present.html
+- Operator (password): run this app (`npm start`) or the hosted operator URL
+- Projector / phones (public): `/present.html` on that same host
 
-The operator screen publishes each slide to a live channel. Phones that open `present.html` subscribe to that channel and show the same lyrics or Bible verse. A projector window on the operator computer still follows through this browser as well.
+GitHub Pages still serves the public follow page at https://jtuakalau12.github.io/lwchurch/present.html. That copy cannot check a password or sign slides. Use the hosted operator for the console, and open the projector from that same host so phones can verify the signed live channel.
 
-## Open locally
+## Operator password
+
+Set `ADMIN_PASSWORD` in the host environment (in Grok Build: [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets)). Pick any church password and rotate it there when you need to. Do not put the password in the page, the repo, or chat.
+
+### Forgot the password
+
+There is no email reset. It is one shared church password.
+
+Set a new value for `ADMIN_PASSWORD` in [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets), then sign in with that new password. Changing it also issues a new live-slide signing key; phones that open `/present.html` on the same host pick up the new key automatically.
+
+Locally, replace `.local-admin-password` or start the server with a new `ADMIN_PASSWORD`. If `ADMIN_PASSWORD` is unset, the server writes a password to `.local-admin-password` (gitignored).
 
 ```bash
-python3 -m http.server 8080
+ADMIN_PASSWORD='your-church-password' npm start
 ```
 
 Then visit:
 
-- Operator: http://localhost:8080/
-- Projector: http://localhost:8080/present.html
+- Operator: http://127.0.0.1:3000/
+- Projector: http://127.0.0.1:3000/present.html
 
 Click **Open projector**, move that window to the display, and press `F` for fullscreen.
 
 ## Use in a service
 
-1. Add songs or a Bible reference to the service order.
-2. Click an item, then use **Next** / **Previous** or the arrow keys.
-3. Use **Logo**, **Blank**, or **Black** between items.
+1. Sign in on the operator URL.
+2. Add songs or a Bible reference to the service order.
+3. Click an item, then use **Next** / **Previous** or the arrow keys.
+4. Use **Logo**, **Blank**, or **Black** between items.
 
 Bible search accepts English or Tongan references, for example `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`.
 
