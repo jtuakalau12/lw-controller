@@ -16,12 +16,25 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  height: 100dvh;
+}
+
 html,
 body {
   margin: 0;
   min-height: 100%;
   background: var(--bg);
   color: var(--text);
+}
+
+body {
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 button,
@@ -33,6 +46,7 @@ textarea {
 
 button {
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .app-header {
@@ -43,6 +57,7 @@ button {
   padding: 0.9rem 1.2rem;
   border-bottom: 1px solid var(--line);
   background: #0d1218;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -106,9 +121,23 @@ button {
 .layout {
   display: grid;
   grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-areas: "service stage library";
   gap: 1rem;
   padding: 1rem;
-  min-height: calc(100vh - 74px);
+  flex: 1;
+  min-height: 0;
+}
+
+.panel-service {
+  grid-area: service;
+}
+
+.stage {
+  grid-area: stage;
+}
+
+.panel-library {
+  grid-area: library;
 }
 
 .panel {
@@ -134,11 +163,14 @@ button {
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.9rem 1rem 0.4rem;
+  flex-shrink: 0;
 }
 
 .panel-body {
   padding: 0.6rem 1rem 1rem;
   overflow: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 .muted {
@@ -180,7 +212,9 @@ button {
 
 .service-item > button {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
 }
 
 .service-item small,
@@ -200,13 +234,23 @@ button {
   background: transparent;
   color: var(--muted);
   padding: 0.2rem 0.35rem;
+  min-width: 2rem;
+  min-height: 2rem;
 }
 
 .stage {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
   gap: 0.8rem;
   padding: 1rem;
+  overflow: auto;
+}
+
+.stage-live {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0.35rem;
 }
 
 .preview,
@@ -214,11 +258,15 @@ button {
   border-radius: 16px;
   background: #070b10;
   border: 1px solid #243140;
-  min-height: 280px;
+  min-height: min(280px, 32vh);
   display: grid;
   place-items: center;
   text-align: center;
   padding: 1.4rem;
+}
+
+.stage-live .preview {
+  flex: 1;
 }
 
 .preview .kicker,
@@ -262,6 +310,7 @@ button {
   display: flex;
   gap: 0.4rem;
   padding: 0.8rem 1rem 0;
+  flex-shrink: 0;
 }
 
 .tabs button {
@@ -316,7 +365,193 @@ textarea {
 }
 
 @media (max-width: 1100px) {
+  .btn,
+  .tabs button,
+  .list button,
+  .song-item,
+  .service-item > button {
+    min-height: 44px;
+  }
+
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tabs button {
+    padding: 0.65rem 0.6rem;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 1100px) and (min-width: 721px) {
+  .layout {
+    grid-template-columns: minmax(320px, 40%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "service stage"
+      "library stage";
+    flex: 1;
+    min-height: 0;
+    height: 0;
+  }
+
+  .panel-service,
+  .panel-library,
+  .stage {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .preview {
+    min-height: min(180px, 24vh);
+  }
+
+  .next-preview {
+    min-height: min(88px, 12vh);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 0.45rem;
+  }
+
+  .controls .btn {
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    padding: 0.55rem 0.5rem;
+  }
+
+  .panel-head h2 {
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 720px) {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
+  body {
+    overflow: auto;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0.9rem 0.75rem;
+  }
+
+  .brand h1 {
+    font-size: 1.05rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .app-header .header-actions {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 0.45rem;
+  }
+
+  .app-header .header-actions .btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.4rem;
+    text-align: center;
+  }
+
   .layout {
     grid-template-columns: 1fr;
+    grid-template-areas:
+      "stage"
+      "service"
+      "library";
+    gap: 0.75rem;
+    padding: 0.75rem 0.75rem calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+
+  .stage {
+    gap: 0.55rem;
+    padding: 0.75rem;
+  }
+
+  .preview,
+  .next-preview {
+    min-height: 0;
+    padding: 0.85rem 0.75rem;
+  }
+
+  .preview {
+    min-height: min(148px, 22vh);
+  }
+
+  .next-preview {
+    min-height: min(72px, 12vh);
+  }
+
+  .preview h2,
+  .next-preview h2 {
+    margin: 0 0 0.45rem;
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+
+  .preview p,
+  .next-preview p {
+    font-size: clamp(1rem, 4.2vw, 1.25rem);
+  }
+
+  .shortcut-help {
+    display: none;
+  }
+
+  .controls {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    gap: 0.4rem;
+    padding: 0.65rem 0.75rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    background: #0d1218;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.35);
+  }
+
+  .controls .btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.55rem 0.35rem;
+  }
+
+  .controls .btn.primary {
+    flex: 1.35;
+    font-size: 1.05rem;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 560px) {
+  .preview {
+    min-height: min(108px, 28vh);
+  }
+
+  .next-preview {
+    min-height: min(56px, 16vh);
   }
 }

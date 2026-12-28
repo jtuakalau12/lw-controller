@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta
       name="description"
       content="Living Water Church live song and Bible presentation operator."
@@ -25,7 +25,7 @@
         <img src="assets/logo.webp" alt="Living Water Church">
         <div>
           <h1>Living Water Presentation</h1>
-          <p>Songs and Tohi Tapu for the live screen</p>
+          <p class="tagline">Songs and Tohi Tapu for the live screen</p>
           <p class="muted" id="phone-status">Connecting phones…</p>
         </div>
       </div>
@@ -37,7 +37,7 @@
     </header>
 
     <main class="layout">
-      <section class="panel">
+      <section class="panel panel-service">
         <div class="panel-head">
           <h2>Service order</h2>
           <button class="btn ghost" id="clear-service" type="button">Clear</button>
@@ -49,11 +49,11 @@
       </section>
 
       <section class="panel stage">
-        <div>
+        <div class="stage-live">
           <p class="muted" id="live-label">Projector is showing the logo</p>
           <div class="preview" id="preview"></div>
         </div>
-        <div>
+        <div class="stage-next">
           <p class="muted">Next slide</p>
           <div class="next-preview" id="next-preview"></div>
         </div>
@@ -63,10 +63,10 @@
           <button class="btn" id="show-live" type="button">Show live</button>
           <button class="btn" id="show-black" type="button">Black</button>
         </div>
-        <p class="help">Keys: Space or Right = next, Left = previous, B = blank, L = logo, K = black.</p>
+        <p class="help shortcut-help">Keys: Space or Right = next, Left = previous, B = blank, L = logo, K = black.</p>
       </section>
 
-      <section class="panel">
+      <section class="panel panel-library">
         <div class="tabs" role="tablist">
           <button class="is-active" data-tab="songs" type="button">Songs</button>
           <button data-tab="bible" type="button">Bible</button>
