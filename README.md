@@ -4,6 +4,11 @@ Live song and Bible presentation app for Living Water Church.
 
 The operator screen builds the service order and advances slides. The projector screen shows lyrics or Tongan Bible verses in a second window.
 
+## Live
+
+- Operator: https://jtuakalau12.github.io/lwchurch/
+- Projector: https://jtuakalau12.github.io/lwchurch/present.html
+
 ## Open locally
 
 ```bash
