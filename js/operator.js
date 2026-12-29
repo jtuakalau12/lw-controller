@@ -23,6 +23,8 @@ const els = {
   preview: document.querySelector("#preview"),
   nextPreview: document.querySelector("#next-preview"),
   liveLabel: document.querySelector("#live-label"),
+  lyricsLabel: document.querySelector("#lyrics-label"),
+  lyricsList: document.querySelector("#lyrics-list"),
   phoneStatus: document.querySelector("#phone-status"),
   songTitle: document.querySelector("#song-title"),
   songLanguage: document.querySelector("#song-language"),
@@ -107,11 +109,81 @@ function currentState() {
   };
 }
 
+function slideSummary(slide) {
+  const lines = (slide.lines || []).map((line) => line.trim()).filter(Boolean);
+  if (lines.length) {
+    return lines.join(" ");
+  }
+  return slide.title || slide.kicker || "Slide";
+}
+
+function firstLyricIndex(slides) {
+  const index = (slides || []).findIndex((slide) =>
+    (slide.lines || []).some((line) => String(line).trim())
+  );
+  return index >= 0 ? index : 0;
+}
+
+function renderLyricsList() {
+  if (!els.lyricsList || !els.lyricsLabel) {
+    return;
+  }
+  els.lyricsList.replaceChildren();
+  const item = service[currentItem];
+  if (!item || !liveSlides.length) {
+    els.lyricsLabel.textContent = "Song lyrics";
+    const empty = document.createElement("li");
+    empty.className = "muted";
+    empty.textContent = item
+      ? "This item has no lyric slides."
+      : "Select a song in the service order to see its lyrics.";
+    els.lyricsList.append(empty);
+    return;
+  }
+  const song = item.type === "song" ? songById(item.songId) : null;
+  els.lyricsLabel.textContent = song
+    ? `${song.title} · ${liveSlides.length} slides`
+    : `${itemLabel(item)} · ${liveSlides.length} slides`;
+  liveSlides.forEach((slide, index) => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `lyrics-slide${
+      mode === "live" && index === currentSlide ? " is-active" : ""
+    }`;
+    const kicker = document.createElement("small");
+    kicker.textContent =
+      slide.lines?.length && slide.title
+        ? slide.title
+        : slide.kicker || `Slide ${index + 1}`;
+    const body = document.createElement("span");
+    body.textContent = slideSummary(slide);
+    button.append(kicker, body);
+    button.addEventListener("click", () => {
+      currentSlide = index;
+      mode = "live";
+      renderService();
+      publish();
+    });
+    li.append(button);
+    els.lyricsList.append(li);
+    if (mode === "live" && index === currentSlide) {
+      queueMicrotask(() => {
+        button.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+    }
+  });
+}
+
 function publish() {
   const state = currentState();
   sync.publish(state);
+  renderLyricsList();
   renderPreview(els.preview, state, true);
-  const nextSlide = mode === "live" ? liveSlides[currentSlide + 1] : liveSlides[0];
+  const nextSlide =
+    mode === "live"
+      ? liveSlides[currentSlide + 1]
+      : liveSlides[firstLyricIndex(liveSlides)] || liveSlides[0];
   if (nextSlide) {
     renderPreview(
       els.nextPreview,
@@ -181,7 +253,11 @@ function loadItem(index, slideIndex = 0) {
   }
   currentItem = Math.min(Math.max(index, 0), service.length - 1);
   liveSlides = slidesForItem(service[currentItem]);
-  currentSlide = Math.min(Math.max(slideIndex, 0), Math.max(liveSlides.length - 1, 0));
+  const preferred =
+    slideIndex === 0 && liveSlides[0] && !(liveSlides[0].lines || []).some((line) => String(line).trim())
+      ? firstLyricIndex(liveSlides)
+      : slideIndex;
+  currentSlide = Math.min(Math.max(preferred, 0), Math.max(liveSlides.length - 1, 0));
   mode = liveSlides.length ? "live" : "logo";
   renderService();
   publish();
@@ -189,10 +265,14 @@ function loadItem(index, slideIndex = 0) {
 
 function step(direction) {
   if (mode !== "live") {
-    setMode("live");
     if (!liveSlides.length) {
       loadItem(currentItem, 0);
+      return;
     }
+    if (direction >= 0) {
+      currentSlide = firstLyricIndex(liveSlides);
+    }
+    setMode("live");
     return;
   }
   const next = currentSlide + direction;
@@ -306,7 +386,18 @@ function renderSongs() {
       small.textContent = `${song.language === "to" ? "Tongan" : "English"} · ${
         song.builtin ? "Built-in" : "Custom"
       }`;
+      const preview = document.createElement("span");
+      preview.className = "lyric-preview";
+      const firstLines = (song.sections || [])
+        .flatMap((section) => section.lines || [])
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 2);
+      preview.textContent = firstLines.join(" · ");
       button.append(small);
+      if (firstLines.length) {
+        button.append(preview);
+      }
       button.addEventListener("click", () => addSong(song.id));
       button.addEventListener("dblclick", () => fillEditor(song));
       li.append(button);
@@ -402,8 +493,12 @@ async function start() {
   songs = mergeSongs(songData.songs || [], customSongs);
   renderSongs();
   renderBooks();
+  if (service.length) {
+    currentItem = 0;
+    liveSlides = slidesForItem(service[0]);
+    currentSlide = firstLyricIndex(liveSlides);
+  }
   renderService();
-  loadItem(0, 0);
   setMode("logo");
 }
 
