@@ -1,11 +1,14 @@
 import { passageSlides, searchBooks } from "./bible.js";
 import {
+  firstLyricLines,
   loadCustomSongs,
+  matchingLyricLine,
   mergeSongs,
   parseSongBody,
   saveCustomSongs,
   slugify,
   songBodyFromSections,
+  songSearchRank,
   songSlides,
 } from "./songs.js";
 import { createSync, IDLE_STATE } from "./sync.js";
@@ -17,6 +20,7 @@ const els = {
   serviceList: document.querySelector("#service-list"),
   songList: document.querySelector("#song-list"),
   songSearch: document.querySelector("#song-search"),
+  songCount: document.querySelector("#song-count"),
   bookList: document.querySelector("#book-list"),
   bibleRef: document.querySelector("#bible-ref"),
   bibleStatus: document.querySelector("#bible-status"),
@@ -157,7 +161,11 @@ function renderLyricsList() {
         ? slide.title
         : slide.kicker || `Slide ${index + 1}`;
     const body = document.createElement("span");
-    body.textContent = slideSummary(slide);
+    const previewLines = (slide.lines || [])
+      .map((line) => String(line).trim())
+      .filter(Boolean)
+      .slice(0, 2);
+    body.textContent = previewLines.join(" · ") || slideSummary(slide);
     button.append(kicker, body);
     button.addEventListener("click", () => {
       currentSlide = index;
@@ -210,6 +218,14 @@ function publish() {
 }
 
 function renderPreview(target, state, large) {
+  const lines = state.lines || [];
+  const textLength = lines.join(" ").length;
+  target.dataset.size =
+    lines.length > 6 || textLength > 220
+      ? "long"
+      : lines.length > 4 || textLength > 120
+        ? "medium"
+        : "short";
   target.replaceChildren();
   if (state.mode !== "live" && state.mode !== "logo") {
     const p = document.createElement("p");
@@ -229,7 +245,7 @@ function renderPreview(target, state, large) {
     heading.textContent = state.title;
     wrap.append(heading);
   }
-  for (const line of state.lines || []) {
+  for (const line of lines) {
     const p = document.createElement("p");
     p.textContent = line;
     wrap.append(p);
@@ -372,30 +388,35 @@ function addPassage(ref) {
 }
 
 function renderSongs() {
-  const needle = els.songSearch.value.trim().toLowerCase();
+  const needle = els.songSearch.value;
   els.songList.replaceChildren();
-  songs
-    .filter((song) => song.title.toLowerCase().includes(needle))
-    .forEach((song) => {
+  const matches = songs
+    .map((song) => ({ song, rank: songSearchRank(song, needle) }))
+    .filter((item) => !foldSearchNeedle(needle) || item.rank > 0)
+    .sort(
+      (a, b) => a.rank - b.rank || a.song.title.localeCompare(b.song.title)
+    );
+  if (els.songCount) {
+    els.songCount.textContent = foldSearchNeedle(needle)
+      ? `${matches.length} matching songs`
+      : `${songs.length} songs`;
+  }
+  matches
+    .forEach(({ song }) => {
       const li = document.createElement("li");
       const button = document.createElement("button");
       button.type = "button";
       button.className = "song-item";
       button.textContent = song.title;
       const small = document.createElement("small");
-      small.textContent = `${song.language === "to" ? "Tongan" : "English"} · ${
-        song.builtin ? "Built-in" : "Custom"
-      }`;
+      small.textContent = songLibraryLabel(song);
       const preview = document.createElement("span");
       preview.className = "lyric-preview";
-      const firstLines = (song.sections || [])
-        .flatMap((section) => section.lines || [])
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(0, 2);
-      preview.textContent = firstLines.join(" · ");
+      const hit = matchingLyricLine(song, needle);
+      const firstLines = firstLyricLines(song);
+      preview.textContent = hit || firstLines.join(" · ");
       button.append(small);
-      if (firstLines.length) {
+      if (hit || firstLines.length) {
         button.append(preview);
       }
       button.addEventListener("click", () => addSong(song.id));
@@ -419,6 +440,20 @@ function renderBooks() {
     li.append(button);
     els.bookList.append(li);
   });
+}
+
+function foldSearchNeedle(needle) {
+  return String(needle || "").trim();
+}
+
+function songLibraryLabel(song) {
+  if (song.source === "taogint") {
+    const folder = song.folder === "zHIMI" ? "HIMI" : song.folder || "TAOG";
+    return `${folder} · TAOG`;
+  }
+  return `${song.language === "to" ? "Tongan" : "English"} · ${
+    song.builtin ? "Built-in" : "Custom"
+  }`;
 }
 
 function fillEditor(song) {
