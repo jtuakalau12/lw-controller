@@ -8,10 +8,12 @@ Live slides on the phone channel are signed with that same password. Knowing the
 
 ## Live
 
-- Operator (password): run this app (`npm start`) or the hosted operator URL
-- Projector / phones (public): `/present.html` on that same host
+- Operator (password): `npm start`, then http://127.0.0.1:3000/
+- Projector / phones (public): `/present.html` on **that same host**
 
-GitHub Pages still serves the public follow page at https://jtuakalau12.github.io/lwchurch/present.html. That copy cannot check a password or sign slides. Use the hosted operator for the console, and open the projector from that same host so phones can verify the signed live channel.
+https://jtuakalau12.github.io/lwchurch/ is only the public follow landing. GitHub Pages cannot check a password, so it cannot run the operator. There is no public operator URL yet: Grok Build `publish-app` refuses this repository because it uses Git SHA-256.
+
+Open the projector from the same `npm start` host as the operator (`http://127.0.0.1:3000/present.html`) so phones can verify the signed live channel. The Pages projector cannot fetch the signing key.
 
 ## Operator password
 

@@ -3,9 +3,11 @@ const nextConfig = {
   async rewrites() {
     return [{ source: "/", destination: "/api/console" }];
   },
-  outputFileTracingIncludes: {
-    "/api/[...path]": ["./content/**/*", "./lib/**/*", "./js/mqtt.js"],
-    "/operator/js/[file]": ["./content/js/**/*"],
+  experimental: {
+    outputFileTracingIncludes: {
+      "/api/[...path]": ["./content/**/*", "./lib/**/*", "./js/mqtt.js"],
+      "/operator/js/[file]": ["./content/js/**/*"],
+    },
   },
 };
 
