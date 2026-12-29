@@ -1,0 +1,82 @@
+name: Sync TAOG songs
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 16:00 UTC = 2:00 AM Australia/Brisbane (UTC+10, no DST)
+    - cron: "0 16 * * *"
+
+concurrency:
+  group: sync-taog-songs
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Import TAOG catalog
+        run: node scripts/import-taog-songs.mjs
+
+      - name: Check songs
+        run: node scripts/check-songs.mjs
+
+      - name: Open or update sync pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SYNC_BRANCH="sync/taog-songs"
+
+          if git diff --quiet -- data/songs.json; then
+            echo "data/songs.json is already in sync with the catalog."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$SYNC_BRANCH"
+          git add data/songs.json
+          git commit -m "Sync TAOG songs from the catalog"
+          git push --force origin "HEAD:refs/heads/${SYNC_BRANCH}"
+
+          existing="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "${GITHUB_REPOSITORY_OWNER}:${SYNC_BRANCH}" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$existing" ]; then
+            echo "Updated existing PR #${existing}"
+            echo "https://github.com/${GITHUB_REPOSITORY}/pull/${existing}"
+            exit 0
+          fi
+
+          cat > /tmp/pr-body.md <<'EOF'
+          This pull request was opened by the **Sync TAOG songs** workflow.
+
+          It refreshes `data/songs.json` from the public TAOG catalog in [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`), then runs `node scripts/check-songs.mjs`. Hymns are kept; TAOG songs stay `{ id, title, folder, firstLine, slides }`.
+
+          **This workflow does not push catalog changes to `main`.** Merge this PR when you want the live operator (https://jtuakalau12.github.io/lwchurch/) to pick up the new songs.
+
+          ### Run it yourself
+
+          1. Open the **Actions** tab.
+          2. Choose **Sync TAOG songs**.
+          3. Click **Run workflow**.
+
+          A daily schedule also runs at 16:00 UTC (2:00 AM Australia/Brisbane). Later runs reuse the `sync/taog-songs` branch and update this PR instead of opening a new one.
+          EOF
+
+          gh pr create --base main --head "$SYNC_BRANCH" \
+            --title "Sync TAOG songs from the catalog" \
+            --body-file /tmp/pr-body.md
