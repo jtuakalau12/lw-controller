@@ -240,7 +240,7 @@ button {
 
 .stage {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  grid-template-rows: minmax(0, 1fr) minmax(120px, 0.85fr) auto auto auto;
   gap: 0.8rem;
   padding: 1rem;
   overflow: auto;
@@ -263,10 +263,72 @@ button {
   place-items: center;
   text-align: center;
   padding: 1.4rem;
+  overflow: auto;
 }
 
 .stage-live .preview {
   flex: 1;
+}
+
+.stage-lyrics {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+  gap: 0.35rem;
+}
+
+.lyrics-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  max-height: min(280px, 34vh);
+}
+
+.lyrics-slide {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 0.55rem 0.7rem;
+}
+
+.lyrics-slide.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.lyrics-slide small {
+  display: block;
+  color: var(--accent-2);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.2rem;
+}
+
+.lyrics-slide span {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.lyric-preview {
+  display: block;
+  color: var(--text);
+  font-size: 0.86rem;
+  line-height: 1.35;
+  margin-top: 0.35rem;
+  opacity: 0.92;
 }
 
 .preview .kicker,
@@ -369,7 +431,8 @@ textarea {
   .tabs button,
   .list button,
   .song-item,
-  .service-item > button {
+  .service-item > button,
+  .lyrics-slide {
     min-height: 44px;
   }
 
@@ -383,9 +446,13 @@ textarea {
   }
 
   input,
-  select,
-  textarea {
+  select {
     min-height: 44px;
+    font-size: 1rem;
+  }
+
+  textarea {
+    min-height: 180px;
     font-size: 1rem;
   }
 }
@@ -415,6 +482,10 @@ textarea {
 
   .next-preview {
     min-height: min(88px, 12vh);
+  }
+
+  .lyrics-list {
+    max-height: min(240px, 30vh);
   }
 
   .controls {
@@ -489,6 +560,11 @@ textarea {
   .stage {
     gap: 0.55rem;
     padding: 0.75rem;
+    grid-template-rows: auto minmax(160px, auto) auto;
+  }
+
+  .stage-next {
+    display: none;
   }
 
   .preview,
@@ -503,6 +579,10 @@ textarea {
 
   .next-preview {
     min-height: min(72px, 12vh);
+  }
+
+  .lyrics-list {
+    max-height: min(240px, 38vh);
   }
 
   .preview h2,

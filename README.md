@@ -27,8 +27,9 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 ## Use in a service
 
 1. Add songs or a Bible reference to the service order.
-2. Click an item, then use **Next** / **Previous** or the arrow keys.
-3. Use **Logo**, **Blank**, or **Black** between items.
+2. Click an item. Lyrics for that song appear in the operator slide list; the live preview shows the first verse.
+3. Use **Next** / **Previous** or the arrow keys. Tap a lyric row to jump to that slide.
+4. Use **Logo**, **Blank**, or **Black** between items.
 
 Bible search accepts English or Tongan references, for example `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`.
 
