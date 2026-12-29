@@ -240,7 +240,7 @@ button {
 
 .stage {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(120px, 0.85fr) auto auto auto;
+  grid-template-rows: minmax(180px, 1.4fr) minmax(88px, 0.45fr) minmax(100px, 0.7fr) auto auto;
   gap: 0.8rem;
   padding: 1rem;
   overflow: auto;
@@ -250,6 +250,7 @@ button {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
   gap: 0.35rem;
 }
 
@@ -258,7 +259,7 @@ button {
   border-radius: 16px;
   background: #070b10;
   border: 1px solid #243140;
-  min-height: min(280px, 32vh);
+  min-height: min(160px, 22vh);
   display: grid;
   place-items: center;
   text-align: center;
@@ -268,15 +269,20 @@ button {
 
 .stage-live .preview {
   flex: 1;
+  min-height: 0;
 }
 
-.stage-lyrics {
+.stage-lyrics,
+.stage-next {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
   overflow: hidden;
   gap: 0.35rem;
+}
+
+.stage-lyrics {
+  height: 100%;
 }
 
 .lyrics-list {
@@ -288,7 +294,7 @@ button {
   overflow: auto;
   flex: 1;
   min-height: 0;
-  max-height: min(280px, 34vh);
+  max-height: min(160px, 20vh);
 }
 
 .lyrics-slide {
@@ -316,7 +322,10 @@ button {
 }
 
 .lyrics-slide span {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   font-size: 0.95rem;
   line-height: 1.35;
   overflow-wrap: break-word;
@@ -353,9 +362,32 @@ button {
   line-height: 1.35;
 }
 
+.preview[data-size="medium"] p,
+.next-preview[data-size="medium"] p {
+  font-size: clamp(0.95rem, 1.45vw, 1.35rem);
+}
+
+.preview[data-size="long"] p,
+.next-preview[data-size="long"] p {
+  margin: 0.12rem 0;
+  font-size: clamp(0.8rem, 1.15vw, 1.1rem);
+}
+
+.preview[data-size="long"] h2,
+.next-preview[data-size="long"] h2 {
+  margin-bottom: 0.4rem;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+}
+
 .next-preview {
-  min-height: 120px;
+  flex: 1;
+  min-height: 0;
   opacity: 0.82;
+}
+
+.controls,
+.shortcut-help {
+  flex-shrink: 0;
 }
 
 .controls {
