@@ -33,12 +33,13 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 
 Bible search accepts English or Tongan references, for example `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`.
 
-Built-in hymns are public domain. The Songs tab also includes the Living Water TAOG catalog from [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`). Search by title, first line, or any lyric. Custom songs saved in the editor stay in that browser.
+Built-in hymns are public domain. The Songs tab also includes the Living Water TAOG catalog from [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`). Every built-in song is `{ id, title, folder, firstLine, slides }`. Search by title, first line, or any lyric. Slides are the projector pages. Custom songs saved in the editor stay in that browser.
 
-To refresh the TAOG catalog after songs are added there:
+To refresh and clean the TAOG catalog after songs are added there:
 
 ```bash
 node scripts/import-taog-songs.mjs
+node scripts/check-songs.mjs
 ```
 
 ## Bible text
