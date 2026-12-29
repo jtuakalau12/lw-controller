@@ -447,9 +447,11 @@ function foldSearchNeedle(needle) {
 }
 
 function songLibraryLabel(song) {
-  if (song.source === "taogint") {
-    const folder = song.folder === "zHIMI" ? "HIMI" : song.folder || "TAOG";
-    return `${folder} · TAOG`;
+  if (song.folder === "Hymns") {
+    return "Hymns · Built-in";
+  }
+  if (song.folder) {
+    return `${song.folder} · TAOG`;
   }
   return `${song.language === "to" ? "Tongan" : "English"} · ${
     song.builtin ? "Built-in" : "Custom"
