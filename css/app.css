@@ -123,14 +123,61 @@ button {
   cursor: default;
 }
 
+.flow-nav {
+  display: none;
+}
+
+.flow-kicker {
+  margin: 0 0 0.15rem;
+  color: var(--accent);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.flow-step {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-right: 0.2rem;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.flow-nav button.is-active .flow-step {
+  background: var(--accent);
+  color: #062227;
+}
+
+.flow-count {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #062227;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .layout {
   display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(280px, 340px);
-  grid-template-areas: "service stage library";
+  grid-template-columns: minmax(280px, 1.05fr) minmax(240px, 0.9fr) minmax(0, 1.35fr);
+  grid-template-areas: "library service stage";
   gap: 1rem;
   padding: 1rem;
   flex: 1;
   min-height: 0;
+}
+
+.panel-library {
+  grid-area: library;
 }
 
 .panel-service {
@@ -141,8 +188,16 @@ button {
   grid-area: stage;
 }
 
-.panel-library {
-  grid-area: library;
+.panel-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+
+.panel-service h2 {
+  white-space: nowrap;
 }
 
 .panel {
@@ -208,6 +263,11 @@ button {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
+.service-item.is-live {
+  border-color: var(--accent-2);
+  box-shadow: inset 0 0 0 1px var(--accent-2);
+}
+
 .service-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -216,10 +276,39 @@ button {
 }
 
 .service-item > button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   min-width: 0;
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: none;
+}
+
+.service-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.service-thumb,
+.preview-media {
+  display: block;
+  object-fit: contain;
+  background: #070b10;
+}
+
+.service-thumb {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+.preview-media {
+  width: min(100%, 420px);
+  max-height: 28vh;
+  margin: 0.6rem auto 0;
+  border-radius: 10px;
 }
 
 .service-item small,
@@ -245,10 +334,14 @@ button {
 
 .stage {
   display: grid;
-  grid-template-rows: minmax(180px, 1.4fr) minmax(88px, 0.45fr) minmax(100px, 0.7fr) auto auto;
-  gap: 0.8rem;
-  padding: 1rem;
+  grid-template-rows: auto minmax(180px, 1.35fr) minmax(140px, 0.95fr) minmax(72px, 0.5fr) auto auto;
+  gap: 0.65rem;
+  padding: 0 1rem 0.85rem;
   overflow: auto;
+}
+
+.stage > .panel-head {
+  padding-bottom: 0;
 }
 
 .stage-live {
@@ -264,11 +357,13 @@ button {
   border-radius: 16px;
   background: #070b10;
   border: 1px solid #243140;
-  min-height: min(160px, 22vh);
-  display: grid;
-  place-items: center;
+  min-height: min(140px, 18vh);
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
   text-align: center;
-  padding: 1.4rem;
+  padding: 1.1rem 1.2rem;
   overflow: auto;
 }
 
@@ -299,7 +394,6 @@ button {
   overflow: auto;
   flex: 1;
   min-height: 0;
-  max-height: min(160px, 20vh);
 }
 
 .lyrics-slide {
@@ -309,7 +403,7 @@ button {
   background: var(--panel-2);
   color: var(--text);
   border-radius: 12px;
-  padding: 0.55rem 0.7rem;
+  padding: 0.45rem 0.65rem;
 }
 
 .lyrics-slide.is-active {
@@ -567,6 +661,17 @@ textarea {
   line-height: 1.45;
 }
 
+@media (max-height: 920px) {
+  .shortcut-help,
+  .stage-next {
+    display: none;
+  }
+
+  .stage {
+    grid-template-rows: auto minmax(200px, 1.4fr) minmax(160px, 1fr) auto;
+  }
+}
+
 @media (max-width: 1100px) {
   .btn,
   .tabs button,
@@ -603,8 +708,8 @@ textarea {
     grid-template-columns: minmax(320px, 40%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
-      "service stage"
-      "library stage";
+      "library stage"
+      "service stage";
     flex: 1;
     min-height: 0;
     height: 0;
@@ -617,6 +722,10 @@ textarea {
     overflow: hidden;
   }
 
+  .panel-head-actions .btn {
+    min-height: 44px;
+  }
+
   .preview {
     min-height: min(180px, 24vh);
   }
@@ -625,8 +734,17 @@ textarea {
     min-height: min(88px, 12vh);
   }
 
+  .stage-next,
+  .shortcut-help {
+    display: none;
+  }
+
+  .stage {
+    grid-template-rows: auto minmax(180px, 1.4fr) minmax(160px, 1fr) auto;
+  }
+
   .lyrics-list {
-    max-height: min(240px, 30vh);
+    max-height: none;
   }
 
   .controls {
@@ -650,12 +768,8 @@ textarea {
 @media (max-width: 720px) {
   html,
   body {
-    height: auto;
-    overflow: visible;
-  }
-
-  body {
-    overflow: auto;
+    height: 100dvh;
+    overflow: hidden;
   }
 
   .app-header {
@@ -673,6 +787,36 @@ textarea {
     display: none;
   }
 
+  .flow-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    background: #0d1218;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 12;
+  }
+
+  .flow-nav button {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 0.4rem 0.35rem;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+
+  .flow-nav button.is-active {
+    background: var(--panel-2);
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
   .app-header .header-actions {
     display: grid;
     grid-template-columns: 1.3fr 1fr 1fr;
@@ -688,20 +832,65 @@ textarea {
 
   .layout {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "stage"
-      "service"
-      "library";
+    grid-template-areas: "pane";
     gap: 0.75rem;
     padding: 0.75rem 0.75rem calc(5.25rem + env(safe-area-inset-bottom, 0px));
-    flex: 0 0 auto;
+    flex: 1;
     min-height: 0;
+    height: 0;
+  }
+
+  .panel-library,
+  .panel-service,
+  .stage {
+    grid-area: pane;
+    min-height: 0;
+  }
+
+  body[data-flow="library"] .panel-service,
+  body[data-flow="service"] .panel-library,
+  body[data-flow="stage"] .panel-library,
+  body[data-flow="stage"] .panel-service {
+    display: none;
+  }
+
+  body:not([data-flow="stage"]) .stage > :not(.controls) {
+    display: none;
+  }
+
+  body:not([data-flow="stage"]) .stage {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    overflow: visible;
+    pointer-events: none;
+    height: 0;
+    min-height: 0;
+    grid-template-rows: none;
+  }
+
+  .controls {
+    pointer-events: auto;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+  }
+
+  .panel-head-actions {
+    width: 100%;
+  }
+
+  .panel-head-actions .btn {
+    flex: 1;
+    min-height: 44px;
   }
 
   .stage {
     gap: 0.55rem;
-    padding: 0.75rem;
-    grid-template-rows: auto minmax(160px, auto) auto;
+    padding: 0 0.75rem 0.75rem;
+    grid-template-rows: auto auto minmax(160px, auto) auto;
   }
 
   .stage-next {
