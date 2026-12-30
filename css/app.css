@@ -276,10 +276,39 @@ button {
 }
 
 .service-item > button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   min-width: 0;
   overflow-wrap: break-word;
   word-break: normal;
   hyphens: none;
+}
+
+.service-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.service-thumb,
+.preview-media {
+  display: block;
+  object-fit: contain;
+  background: #070b10;
+}
+
+.service-thumb {
+  width: 2.4rem;
+  height: 2.4rem;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+.preview-media {
+  width: min(100%, 420px);
+  max-height: 28vh;
+  margin: 0.6rem auto 0;
+  border-radius: 10px;
 }
 
 .service-item small,

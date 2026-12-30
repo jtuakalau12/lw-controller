@@ -84,6 +84,47 @@ function songById(id) {
   return songs.find((song) => song.id === id) || null;
 }
 
+function isMediaItem(item) {
+  return Boolean(
+    item &&
+      (item.type === "media" ||
+        item.type === "image" ||
+        item.type === "pptx" ||
+        item.type === "powerpoint")
+  );
+}
+
+function mediaKindLabel(item) {
+  const kind = String(item?.kind || item?.type || "").toLowerCase();
+  if (kind === "pptx" || kind === "powerpoint") {
+    return "PowerPoint";
+  }
+  if (kind === "image" || kind === "media") {
+    return "Image";
+  }
+  return "Media";
+}
+
+function mediaSlides(item) {
+  const raw =
+    Array.isArray(item.slides) && item.slides.length
+      ? item.slides
+      : item.src || item.image
+        ? [{ image: item.src || item.image, name: item.title || "Image" }]
+        : [];
+  return raw
+    .filter((slide) => slide?.image || slide?.src)
+    .map((slide, index) => ({
+      kind: slide.kind || item.kind || "image",
+      kicker: item.title || mediaKindLabel(item),
+      title: slide.title || "",
+      lines: slide.lines || [],
+      footer: slide.footer || "",
+      image: slide.image || slide.src || "",
+      name: slide.name || `Image ${index + 1}`,
+    }));
+}
+
 function slidesForItem(item) {
   if (!item) {
     return [];
@@ -92,17 +133,8 @@ function slidesForItem(item) {
     const song = songById(item.songId);
     return song ? songSlides(song) : [];
   }
-  if (item.type === "media") {
-    const slides = (item.slides || []).filter((slide) => slide?.image);
-    return slides.map((slide, index) => ({
-      kind: "image",
-      kicker: item.title || "Image",
-      title: "",
-      lines: [],
-      footer: "",
-      image: slide.image,
-      name: slide.name || `Image ${index + 1}`,
-    }));
+  if (isMediaItem(item)) {
+    return mediaSlides(item);
   }
   const passage = bible ? passageSlides(bible, item.ref) : null;
   return passage ? passage.slides : [];
@@ -112,8 +144,8 @@ function itemLabel(item) {
   if (item.type === "song") {
     return songById(item.songId)?.title || "Missing song";
   }
-  if (item.type === "media") {
-    return item.title || "Image";
+  if (isMediaItem(item)) {
+    return item.title || mediaKindLabel(item);
   }
   const passage = bible ? passageSlides(bible, item.ref) : null;
   return passage ? passage.label.tongan : item.ref;
@@ -136,7 +168,7 @@ function currentState() {
     title: slide.title,
     lines: slide.lines,
     footer: slide.footer,
-    image: slide.image || "",
+    image: slide.image || slide.src || "",
     slideIndex: currentSlide,
     slideCount: liveSlides.length,
   };
@@ -418,10 +450,28 @@ function renderService() {
     li.className = `service-item${selected ? " is-active" : ""}${live ? " is-live" : ""}`;
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = itemLabel(item);
+    const thumbSrc = isMediaItem(item)
+      ? item.thumb ||
+        item.src ||
+        item.image ||
+        item.slides?.[0]?.image ||
+        item.slides?.[0]?.src ||
+        ""
+      : "";
+    if (thumbSrc) {
+      const thumb = document.createElement("img");
+      thumb.className = "service-thumb";
+      thumb.src = thumbSrc;
+      thumb.alt = "";
+      button.append(thumb);
+    }
+    const copy = document.createElement("span");
+    copy.className = "service-copy";
+    copy.append(document.createTextNode(itemLabel(item)));
     const small = document.createElement("small");
     small.textContent = itemKindLabel(item);
-    button.append(small);
+    copy.append(small);
+    button.append(copy);
     button.addEventListener("click", () => {
       if (mode === "live") {
         goLive(index, 0);
@@ -501,9 +551,10 @@ function itemKindLabel(item) {
   if (item.type === "song") {
     return isTonganHymn(songById(item.songId)) ? "Himi" : "Song";
   }
-  if (item.type === "media") {
-    const count = item.slides?.length || 0;
-    return count === 1 ? "Image" : `Image · ${count} slides`;
+  if (isMediaItem(item)) {
+    const count = item.slides?.length || (item.src || item.image ? 1 : 0);
+    const kind = mediaKindLabel(item);
+    return count <= 1 ? kind : `${kind} · ${count} slides`;
   }
   return bible && passageSlides(bible, item.ref)
     ? passageSlides(bible, item.ref).label.english
@@ -599,7 +650,11 @@ function addMediaToService() {
   pendingMedia = [];
   renderPendingMedia();
   els.mediaStatus.textContent = `Added ${title} · ${count} slide${count === 1 ? "" : "s"}`;
-  renderService();
+  if (mode === "live") {
+    renderService();
+    return;
+  }
+  selectItem(service.length - 1, 0);
 }
 
 function songsForTab(tab) {
