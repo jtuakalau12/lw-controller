@@ -2,7 +2,7 @@
 
 Live song and Bible presentation app for Living Water Church.
 
-The operator screen builds the service order and advances slides. The projector screen shows lyrics or Tongan Bible verses in a second window.
+The operator screen builds the service order and advances slides. The projector screen shows lyrics, Tongan Bible verses, or uploaded pictures in a second window.
 
 ## Live
 
@@ -26,10 +26,12 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 
 ## Use in a service
 
-1. Add songs, Tongan hymns, or a Bible reference to the service order.
-2. Click an item. Lyrics for that song appear in the operator slide list; the live preview shows the first verse.
+1. Add songs, Tongan hymns, a Bible reference, or an image to the service order.
+2. Click an item. Lyrics or pictures for that item appear in the operator slide list; the live preview shows the first slide.
 3. Use **Next** / **Previous** or the arrow keys. Tap a lyric row to jump to that slide.
 4. Use **Logo**, **Blank**, or **Black** between items.
+
+**Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. A `.pptx` upload uses the picture on each slide (or the first picture if the slides are text-only).
 
 Bible search accepts English or Tongan references, for example `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`.
 
