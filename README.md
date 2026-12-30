@@ -26,14 +26,14 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 
 ## Use in a service
 
-1. Add songs or a Bible reference to the service order.
+1. Add songs, Tongan hymns, or a Bible reference to the service order.
 2. Click an item. Lyrics for that song appear in the operator slide list; the live preview shows the first verse.
 3. Use **Next** / **Previous** or the arrow keys. Tap a lyric row to jump to that slide.
 4. Use **Logo**, **Blank**, or **Black** between items.
 
 Bible search accepts English or Tongan references, for example `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`.
 
-Built-in hymns are public domain. The Songs tab also includes the Living Water TAOG catalog from [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`). Every built-in song is `{ id, title, folder, firstLine, slides }`. Search by title, first line, or any lyric. Slides are the projector pages. Custom songs saved in the editor stay in that browser.
+**Songs** is the Living Water TAOG catalog from [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`), plus the three English public-domain hymns. **Tongan hymns** holds the HIMI folder and every other Tongan hymn from that catalog; they are not listed under Songs. Search either tab by title, first line, HIMI number, or any lyric. Every built-in song is `{ id, title, folder, firstLine, slides }`. Slides are the projector pages. Custom songs saved in the editor stay in that browser.
 
 To refresh and clean the TAOG catalog after songs are added there:
 
