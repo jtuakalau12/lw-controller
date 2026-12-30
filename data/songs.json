@@ -771,6 +771,18 @@
       ]
     },
     {
+      "id": "taog-eiki-oku-ou-hao-pe-hoo-ofa",
+      "title": "'EIKI OKU OU HAO PE HO'O 'OFA",
+      "folder": "E",
+      "firstLine": "'Eiki oku ou hao pe ho'o 'ofa",
+      "slides": [
+        "'Eiki oku ou hao pe ho'o 'ofa\nHe neu mei to mei ho ngaahi tala'ofa\nKa neu tokanga ki he ngaahi me'a manakoa\nPea puli ho fofonga 'ofa",
+        "Fai tokonia mai 'Eiki hoto 'inasi\nSi'ete mo'ui ni teu fa'a fakafeta'i\n'Ikai teu lava ke fua e lahi ho'o 'ofa mai\nSi'ete mo'ui ni teu nonga pe ho foaki",
+        "'Eiki 'omi 'a e nonga mo'oni\nKeu fiemalie pe hoto 'inasi\nKa keka pule keu masiva\nTeu tali loto fiefia\nKeu koloa'ia, teu nofo loto hounga'ia",
+        "Fai tokonia mai 'Eiki hoto 'inasi\nSi'ete mo'ui ni teu fa'a fakafeta'i\n'Ikai teu lava ke fua e lahi ho'o 'ofa mai\nSi'ete mo'ui ni teu nonga pe ho foaki"
+      ]
+    },
+    {
       "id": "taog-eiki-teu-i-fe",
       "title": "'EIKI TEU 'I FE",
       "folder": "E",
@@ -836,18 +848,6 @@
       "slides": [
         "Here I am waiting\nAbide in me I pray\nHere I am longing for you\nHide me in your arms\nBring me too my knees\nMay I know Jesus\nMore and more",
         "Come live in me all my life\nTake over\nCome breath in me\nAnd I will rise on eagles wings"
-      ]
-    },
-    {
-      "id": "taog-eiki-oku-ou-hao-pe-hoo-ofa",
-      "title": "'EIKI OKU OU HAO PE HO'O 'OFA",
-      "folder": "E",
-      "firstLine": "'Eiki oku ou hao pe ho'o 'ofa",
-      "slides": [
-        "'Eiki oku ou hao pe ho'o 'ofa\nHe neu mei to mei ho ngaahi tala'ofa\nKa neu tokanga ki he ngaahi me'a manakoa\nPea puli ho fofonga 'ofa",
-        "Fai tokonia mai 'Eiki hoto 'inasi\nSi'ete mo'ui ni teu fa'a fakafeta'i\n'Ikai teu lava ke fua e lahi ho'o 'ofa mai\nSi'ete mo'ui ni teu nonga pe ho foaki",
-        "'Eiki 'omi 'a e nonga mo'oni\nKeu fiemalie pe hoto 'inasi\nKa keka pule keu masiva\nTeu tali loto fiefia\nKeu koloa'ia, teu nofo loto hounga'ia",
-        "Fai tokonia mai 'Eiki hoto 'inasi\nSi'ete mo'ui ni teu fa'a fakafeta'i\n'Ikai teu lava ke fua e lahi ho'o 'ofa mai\nSi'ete mo'ui ni teu nonga pe ho foaki"
       ]
     },
     {
@@ -1327,6 +1327,17 @@
       ]
     },
     {
+      "id": "taog-glory-in-the-cross",
+      "title": "GLORY IN THE CROSS",
+      "folder": "G",
+      "firstLine": "I boast not of work",
+      "slides": [
+        "I boast not of work\nor tell of good deeds\nFor not have I done\nto merit his grace\nOh glory and praise\nshall rest upon him\nThough willing\nto die in my place",
+        "My trophies and crown\nmy robe stained with sin\nIt was all that I had\nto lay at his feet\nUnworthy to eat\nfrom the table of life\nUntil his love\nmade provision for you and me",
+        "I will glory in the cross,\nin the cross\nLest his suffering all be in vain\nI will weep no more\nFor the cross that he bore\nBut I will glory in the cross"
+      ]
+    },
+    {
       "id": "taog-glory-glory-lord",
       "title": "GLORY, GLORY LORD",
       "folder": "G",
@@ -1337,17 +1348,6 @@
         "Sing to the Lord a new song, Oh!\nSing his Praise to the\nEnds of the earth\nLet every nation tell it,\nDeclare it\nTill every man has heard,\nSing out",
         "Nani Nani Yehova\nNani Nani Yehova\nNani Nani Yehova\nLe Atua Mana Loa",
         "'Eiki langilangi'ia\n'Oku 'a'au 'ae ngeia\n'Eiki langilangi'ia\nHe koe 'Otua mafeia"
-      ]
-    },
-    {
-      "id": "taog-glory-in-the-cross",
-      "title": "GLORY IN THE CROSS",
-      "folder": "G",
-      "firstLine": "I boast not of work",
-      "slides": [
-        "I boast not of work\nor tell of good deeds\nFor not have I done\nto merit his grace\nOh glory and praise\nshall rest upon him\nThough willing\nto die in my place",
-        "My trophies and crown\nmy robe stained with sin\nIt was all that I had\nto lay at his feet\nUnworthy to eat\nfrom the table of life\nUntil his love\nmade provision for you and me",
-        "I will glory in the cross,\nin the cross\nLest his suffering all be in vain\nI will weep no more\nFor the cross that he bore\nBut I will glory in the cross"
       ]
     },
     {
@@ -1532,17 +1532,6 @@
       ]
     },
     {
-      "id": "taog-great-is-thy-faithfulness",
-      "title": "GREAT IS THY FAITHFULNESS",
-      "folder": "G",
-      "firstLine": "Great is thy faithfulness",
-      "slides": [
-        "Great is thy faithfulness\nGreat is thy faithfulness\nMorning by morning new\nmercies I see\nAll I have needed\nThy hand have provided\nGreat is thy faithfulness\nLord unto me",
-        "Lahi fau ho'o angatonu\nLahi fau ho'o angatonu\n'Aho kotoa 'oku ha fo'ou\nMe'a pe 'e taha\n'Eiki 'oku ou fiema'u\nKo ho'o tokoni mai pe kiate au",
-        "'Eiki ko ho'o meesi oku lahi\nOku mau tofangi ai he 'aho ni\nKo ho malohi koia\nOku mau tu'u ai\nMoe laui miliona 'oe kakai"
-      ]
-    },
-    {
       "id": "taog-great-in-power",
       "title": "GREAT IN POWER",
       "folder": "G",
@@ -1551,6 +1540,17 @@
         "Praise him you heavens\nAnd all that's above\nPraise him you Angels\nAnd heavenly hosts\nLet the whole earth praise him",
         "Praise him the sun, moon\nAnd bright shining stars\nPraise him you heavens\nAnd waters and skies\nLet the whole earth praise him",
         "Great in power\nGreat in glory\nGreat in mercy\nKing of heaven\nGreat in battle\nGreat in wanders\nGreat in Zion\nKing over all the earth"
+      ]
+    },
+    {
+      "id": "taog-great-is-thy-faithfulness",
+      "title": "GREAT IS THY FAITHFULNESS",
+      "folder": "G",
+      "firstLine": "Great is thy faithfulness",
+      "slides": [
+        "Great is thy faithfulness\nGreat is thy faithfulness\nMorning by morning new\nmercies I see\nAll I have needed\nThy hand have provided\nGreat is thy faithfulness\nLord unto me",
+        "Lahi fau ho'o angatonu\nLahi fau ho'o angatonu\n'Aho kotoa 'oku ha fo'ou\nMe'a pe 'e taha\n'Eiki 'oku ou fiema'u\nKo ho'o tokoni mai pe kiate au",
+        "'Eiki ko ho'o meesi oku lahi\nOku mau tofangi ai he 'aho ni\nKo ho malohi koia\nOku mau tu'u ai\nMoe laui miliona 'oe kakai"
       ]
     },
     {
@@ -2077,8 +2077,8 @@
       ]
     },
     {
-      "id": "taog-hosanna-in-the-highest-2",
-      "title": "HOSANNA IN THE HIGHEST",
+      "id": "taog-hosanna-in-the-highest-let-our-king-be-lifted-up",
+      "title": "HOSANNA IN THE HIGHEST (LET OUR KING BE LIFTED UP)",
       "folder": "H",
       "firstLine": "Hosanna in the highest",
       "slides": [
@@ -2174,21 +2174,6 @@
       "slides": [
         "How wonderful is your name\n'O Lord\nHow wonderful is your name\n'O Lord\nHow wonderful is your name\nHow wonderful is your name\nHow wonderful is your name\n'O Lord",
         "'Oku fakaofo fau ho huafa,\nSisu\n'Oku fakaofo fau ho huafa,\nSisu\nHo huafa 'oku fakaofo fau\nHo huafa 'oku fakaofo fau\n'Oku fakaofo fau ho huafa,\nSisu"
-      ]
-    },
-    {
-      "id": "taog-oh-how-he-loves-us",
-      "title": "OH HOW HE LOVES US",
-      "folder": "H",
-      "firstLine": "He is jealous for me",
-      "slides": [
-        "He is jealous for me\nLoves like a hurricane, I am a tree\nBending beneath the weight of His wind and mercy\nWhen all of a sudden,",
-        "I am unaware of these afflictions eclipsed by glory\nAnd I realize just how beautiful You are,\nAnd how great Your affections are for me",
-        "And oh, how He loves us, oh,\nOh, how He loves us\nHow He loves us all",
-        "And we are His portion and He is our prize,\nDrawn to redemption by the grace in His eyes,\nIf his grace is an ocean, we're all sinking\nAnd heaven meets earth like an unforeseen bliss",
-        "And my heart turns violently inside of my chest,\nI don't have time to maintain these regrets\nWhen I think about the way,",
-        "And oh, how He loves us, oh,\nOh, how He loves us\nHow He loves us all\nYeah, He loves us, oh,",
-        "Oh, how He loves us\nOh, how He loves us\nOh, how He loves"
       ]
     },
     {
@@ -2841,6 +2826,18 @@
       ]
     },
     {
+      "id": "taog-im-gonna-walk-on-water-with-jesus",
+      "title": "I'M GONNA WALK ON WATER WITH JESUS",
+      "folder": "I",
+      "firstLine": "I'm gonna walk on water with Jesus",
+      "slides": [
+        "I'm gonna walk on water with Jesus\nI'm gonna walk on water with Jesus\nHe never fails, he never fails",
+        "I'm going to say to the mountains move\nI'm going to say to the mountains\nget out of my way\nX2\nI believe, yes I believe",
+        "Teu 'a'eva mo Sisu he fukahi tahi\nTeu 'a'eva mo Sisu he fukahi tahi\nTe ne malava\nKoe 'Otua malava",
+        "Teu lea ki he mo'unga ke hiki\nTeu lea ki he mo'unga,\nmavahe mei hoku hala\nx2\nOku malava, Koe 'Otua malava"
+      ]
+    },
+    {
       "id": "taog-im-longing-day-by-day",
       "title": "I'M LONGING DAY BY DAY",
       "folder": "I",
@@ -3007,17 +3004,6 @@
       ]
     },
     {
-      "id": "taog-ikai-ha-toe-tatau-mo-koe",
-      "title": "IKAI HA TOE TATAU MO KOE",
-      "folder": "I",
-      "firstLine": "He ikai pe",
-      "slides": [
-        "He ikai pe\nOku ikai pe\nPea he ikai pe\nHa toe tatau mo koe Sisu",
-        "Ikai ha toe tatau mo koe Sisu x2\nHe oku ke lahi mo mafimafi x2",
-        "Oku mau hiki pe a ho huafa x2\nHe oku ke mahulu hake\nHe mea kotoa\nx2"
-      ]
-    },
-    {
       "id": "taog-ikai-ha-toe-tatau-mo-koe-sisu",
       "title": "IKAI HA TOE TATAU MO KOE SISU",
       "folder": "I",
@@ -3058,18 +3044,6 @@
         "Teu hopo moe afi\nTeu hopo moe afi\nMoe afi oku vela i hoku loto",
         "Ko Sisu pe teu lele kiai\nikai ha toe taha\nx2",
         "Ikai ha toe taha teu lele kiai\nKa ikai pe a sisu koe\nmuna kotoa\nKo sisu pe teu lele kiai\nikai ha toe taha"
-      ]
-    },
-    {
-      "id": "taog-im-gonna-walk-on-water-with-jesus",
-      "title": "I'M GONNA WALK ON WATER WITH JESUS",
-      "folder": "I",
-      "firstLine": "I'm gonna walk on water with Jesus",
-      "slides": [
-        "I'm gonna walk on water with Jesus\nI'm gonna walk on water with Jesus\nHe never fails, he never fails",
-        "I'm going to say to the mountains move\nI'm going to say to the mountains\nget out of my way\nX2\nI believe, yes I believe",
-        "Teu 'a'eva mo Sisu he fukahi tahi\nTeu 'a'eva mo Sisu he fukahi tahi\nTe ne malava\nKoe 'Otua malava",
-        "Teu lea ki he mo'unga ke hiki\nTeu lea ki he mo'unga,\nmavahe mei hoku hala\nx2\nOku malava, Koe 'Otua malava"
       ]
     },
     {
@@ -3906,18 +3880,6 @@
       ]
     },
     {
-      "id": "taog-sisu-ko-koe-pe",
-      "title": "SISU KO KOE PE",
-      "folder": "K",
-      "firstLine": "Sisu Ko koe pe hoku 'ofa'anga",
-      "slides": [
-        "Sisu Ko koe pe hoku 'ofa'anga\nMahulu hake he siliva moe koula\nKa mavae 'eku moui mo koe\nTeu hange ha va'a kuo mate",
-        "Sisu Eiki Sisu\nTaumaia 'e lava keu fakatau\nSisu Eiki Sisu\n'Ae me'a neke fai iate au",
-        "Ikai ngalo 'i hoku loto\nHo'o ala mai ne fakaofo\nTo'oa ai 'a hoku loto\n'O te fiefia 'ihe aho moe po",
-        "Li'oa ae moui ni\nSisu e me'a ngaue 'aki\nNeongo lahi 'ae 'ahi'ahi\nHe 'ikai pe ha toe foki"
-      ]
-    },
-    {
       "id": "taog-lean-on-me",
       "title": "LEAN ON ME",
       "folder": "L",
@@ -4263,6 +4225,16 @@
       "id": "taog-majesty-worship-his-majesty",
       "title": "MAJESTY WORSHIP HIS MAJESTY",
       "folder": "M",
+      "firstLine": "Majesty, Majesty",
+      "slides": [
+        "Majesty, Majesty\nYour grace has found me just as I am\nEmpty handed but alive in Your hands",
+        "Majesty, Majesty\nForever I am changed by You love\nIn the presences of Your Majesty"
+      ]
+    },
+    {
+      "id": "taog-majesty-worship-his-majesty-2",
+      "title": "MAJESTY WORSHIP HIS MAJESTY",
+      "folder": "M",
       "firstLine": "MAJESTY",
       "slides": [
         "MAJESTY\nMajesty, worship his majesty\nUnto Jesus be all glory\nPower and praise",
@@ -4273,16 +4245,6 @@
         "'O lauikuonga",
         "Hiki hake ki 'olunga\nHuafa 'o Sisu\nKoia koe Tu'i 'o e naunau\nNgeia, hu kiate ia",
         "Sisu ne pekia, toetu'u ia\nLangilangi'ia"
-      ]
-    },
-    {
-      "id": "taog-majesty-worship-his-majesty-2",
-      "title": "MAJESTY WORSHIP HIS MAJESTY",
-      "folder": "M",
-      "firstLine": "Majesty, Majesty",
-      "slides": [
-        "Majesty, Majesty\nYour grace has found me just as I am\nEmpty handed but alive in Your hands",
-        "Majesty, Majesty\nForever I am changed by You love\nIn the presences of Your Majesty"
       ]
     },
     {
@@ -4797,6 +4759,21 @@
       ]
     },
     {
+      "id": "taog-oh-how-he-loves-us",
+      "title": "OH HOW HE LOVES US",
+      "folder": "O",
+      "firstLine": "He is jealous for me",
+      "slides": [
+        "He is jealous for me\nLoves like a hurricane, I am a tree\nBending beneath the weight of His wind and mercy\nWhen all of a sudden,",
+        "I am unaware of these afflictions eclipsed by glory\nAnd I realize just how beautiful You are,\nAnd how great Your affections are for me",
+        "And oh, how He loves us, oh,\nOh, how He loves us\nHow He loves us all",
+        "And we are His portion and He is our prize,\nDrawn to redemption by the grace in His eyes,\nIf his grace is an ocean, we're all sinking\nAnd heaven meets earth like an unforeseen bliss",
+        "And my heart turns violently inside of my chest,\nI don't have time to maintain these regrets\nWhen I think about the way,",
+        "And oh, how He loves us, oh,\nOh, how He loves us\nHow He loves us all\nYeah, He loves us, oh,",
+        "Oh, how He loves us\nOh, how He loves us\nOh, how He loves"
+      ]
+    },
+    {
       "id": "taog-oh-how-i-love-jesus",
       "title": "OH HOW I LOVE JESUS",
       "folder": "O",
@@ -5108,16 +5085,6 @@
       ]
     },
     {
-      "id": "taog-reign-jesus-reign",
-      "title": "REIGN JESUS REIGN",
-      "folder": "R",
-      "firstLine": "Reign Jesus reign",
-      "slides": [
-        "Reign Jesus reign\nReign Jesus reign\nKing of Zion\nLion of Judah\nReign Jesus reign",
-        "Pule Sisu pule\nPule Sisu pule\nTui o Saione\nLione o Siuta\nPule Sisu pule"
-      ]
-    },
-    {
       "id": "taog-reign-in-me",
       "title": "REIGN IN ME",
       "folder": "R",
@@ -5125,6 +5092,16 @@
       "slides": [
         "REIGN IN ME",
         "Reign in me, Sovereign Lord\nReign in me\nCaptivate my heart\nLet your kingdom come\nLet your will be done\nEstablish there your throne\nReign in me, Sovereign Lord\nReign in me"
+      ]
+    },
+    {
+      "id": "taog-reign-jesus-reign",
+      "title": "REIGN JESUS REIGN",
+      "folder": "R",
+      "firstLine": "Reign Jesus reign",
+      "slides": [
+        "Reign Jesus reign\nReign Jesus reign\nKing of Zion\nLion of Judah\nReign Jesus reign",
+        "Pule Sisu pule\nPule Sisu pule\nTui o Saione\nLione o Siuta\nPule Sisu pule"
       ]
     },
     {
@@ -5359,7 +5336,7 @@
       ]
     },
     {
-      "id": "taog-sisu-ko-koe-pe-2",
+      "id": "taog-sisu-ko-koe-pe",
       "title": "SISU KO KOE PE",
       "folder": "S",
       "firstLine": "Sisu ko Koe pe",
@@ -6011,18 +5988,6 @@
       "slides": [
         "Then sings my soul\nMy saviour God to thee\nHow great thou art\nHow great thou art",
         "Talu ai moe hiva\n'A hoku Laumalie\nKihe 'Afiona\nKihe 'Afiona"
-      ]
-    },
-    {
-      "id": "taog-there-is-nothing",
-      "title": "THERE IS NOTHING",
-      "folder": "T",
-      "firstLine": "There is nothing that I need",
-      "slides": [
-        "There is nothing that I need\nThat he won't supply\nThere is nothing that I need\nThat he won't provide\nIf I believe, yes I believe",
-        "So I say to the mountain move\nSo I say to the mountain\nGet out of my way\nSo I say to the mountain move\nSo I say to the mountain\nGet out of my way\n'Coz I believe, yes I believe",
-        "So I say to the devil move\nSo I say to the devil\nGet out of my way\nSo I say to the devil move\nSo I say to the devil\nGet out of my way\n'Coz I believe, yes I believe",
-        "Come on and walk\nOn the water with me\nCome on and walk\nOn the water with me\nCoz he'll be there,\nYes he'll be there"
       ]
     },
     {
