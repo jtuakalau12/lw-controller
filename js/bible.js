@@ -63,11 +63,58 @@ export function parseRef(bible, raw) {
   return { book, chapter, start, end };
 }
 
+export function formatBookName(book) {
+  const english = String(book?.english || "").trim();
+  const tongan = String(book?.name || "").trim();
+  if (english && tongan && fold(english) !== fold(tongan)) {
+    return `${english} / ${tongan}`;
+  }
+  return english || tongan;
+}
+
+export function verseCount(book, chapter) {
+  return book?.chapters?.[chapter - 1]?.length || 0;
+}
+
+export function clampVerseRange(start, end, count) {
+  const max = Math.max(1, count || 1);
+  let from = Math.min(Math.max(1, Number(start) || 1), max);
+  let to = Math.min(Math.max(1, Number(end) || from), max);
+  if (from > to) {
+    [from, to] = [to, from];
+  }
+  return { start: from, end: to };
+}
+
+export function rangeFromEditedField(from, to, edited, count) {
+  const max = Math.max(1, count || 1);
+  const startValue = Math.min(Math.max(1, Number(from) || 1), max);
+  const endValue = Math.min(Math.max(1, Number(to) || 1), max);
+  if (edited === "start") {
+    return { start: startValue, end: Math.max(startValue, endValue) };
+  }
+  return { start: Math.min(startValue, endValue), end: endValue };
+}
+
+export function shouldCommitEditedField(from, to, edited, count) {
+  const max = Math.max(1, count || 1);
+  const startValue = Math.min(Math.max(1, Number(from) || 1), max);
+  const endValue = Math.min(Math.max(1, Number(to) || 1), max);
+  if (edited === "end" && endValue < startValue && endValue * 10 <= max) {
+    return false;
+  }
+  if (edited === "start" && startValue > endValue && startValue * 10 <= max) {
+    return false;
+  }
+  return true;
+}
+
 export function formatRef(book, chapter, start, end) {
   const range = start === end ? `${start}` : `${start}-${end}`;
   return {
     tongan: `${book.name} ${chapter}:${range}`,
     english: `${book.english} ${chapter}:${range}`,
+    bilingual: `${formatBookName(book)} ${chapter}:${range}`,
   };
 }
 
@@ -191,13 +238,11 @@ export function searchBooks(bible, query) {
   const bookQuery = String(query || "").replace(/[\d\:\.\-–—]+/g, " ").trim();
   const needle = fold(bookQuery);
   if (!needle) {
-    return bible.books.slice(0, 12);
+    return bible.books.slice();
   }
-  return bible.books
-    .filter((book) =>
-      [book.id, book.name, book.short, book.abbrev, book.english, ...(book.aliases || [])].some(
-        (alias) => fold(alias).includes(needle)
-      )
+  return bible.books.filter((book) =>
+    [book.id, book.name, book.short, book.abbrev, book.english, ...(book.aliases || [])].some(
+      (alias) => fold(alias).includes(needle)
     )
-    .slice(0, 12);
+  );
 }
