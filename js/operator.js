@@ -1,4 +1,14 @@
-import { passageSlides, searchBooks } from "./bible.js";
+import {
+  clampVerseRange,
+  formatBookName,
+  formatRef,
+  passageSlides,
+  parseRef,
+  rangeFromEditedField,
+  searchBooks,
+  shouldCommitEditedField,
+  verseCount,
+} from "./bible.js";
 import { filesToMediaSlides, MEDIA_ACCEPT, titleFromFilename } from "./media.js";
 import {
   firstLyricLines,
@@ -27,8 +37,17 @@ const els = {
   hymnSearch: document.querySelector("#hymn-search"),
   hymnCount: document.querySelector("#hymn-count"),
   bookList: document.querySelector("#book-list"),
+  bookLabel: document.querySelector("#book-label"),
   bibleRef: document.querySelector("#bible-ref"),
   bibleStatus: document.querySelector("#bible-status"),
+  bibleBookHeading: document.querySelector("#bible-book-heading"),
+  bibleRange: document.querySelector("#bible-range"),
+  bibleFrom: document.querySelector("#bible-from"),
+  bibleTo: document.querySelector("#bible-to"),
+  chapterLabel: document.querySelector("#chapter-label"),
+  chapterList: document.querySelector("#chapter-list"),
+  verseLabel: document.querySelector("#verse-label"),
+  verseList: document.querySelector("#verse-list"),
   preview: document.querySelector("#preview"),
   nextPreview: document.querySelector("#next-preview"),
   liveLabel: document.querySelector("#live-label"),
@@ -58,6 +77,15 @@ let liveSlides = [];
 let mode = "logo";
 let editingId = null;
 let pendingMedia = [];
+const biblePick = {
+  book: null,
+  chapter: 1,
+  start: 1,
+  end: 1,
+  anchor: 1,
+  rangeArmed: false,
+};
+let verseGesture = null;
 
 function loadService() {
   try {
@@ -153,7 +181,7 @@ function itemLabel(item) {
     return item.title || mediaKindLabel(item);
   }
   const passage = bible ? passageSlides(bible, item.ref) : null;
-  return passage ? passage.label.tongan : item.ref;
+  return passage ? passage.label.bilingual || passage.label.tongan : item.ref;
 }
 
 function currentState() {
@@ -572,7 +600,7 @@ function addPassage(ref) {
     els.bibleStatus.textContent = "That reference was not found.";
     return;
   }
-  els.bibleStatus.textContent = `${passage.label.tongan} · ${passage.slides.length} slides`;
+  els.bibleStatus.textContent = `${passage.label.bilingual} · ${passage.slides.length} slides`;
   service.push({ id: `item-${Date.now()}`, type: "bible", ref: passage.label.english });
   saveService();
   if (mode === "live") {
@@ -733,20 +761,325 @@ function renderSongTab(tab) {
   });
 }
 
+function selectedPassage() {
+  if (!biblePick.book) {
+    return bible ? passageSlides(bible, els.bibleRef.value) : null;
+  }
+  const labels = formatRef(
+    biblePick.book,
+    biblePick.chapter,
+    biblePick.start,
+    biblePick.end
+  );
+  return passageSlides(bible, labels.english);
+}
+
+function syncBibleRef() {
+  if (!biblePick.book || !els.bibleRef) {
+    return;
+  }
+  const labels = formatRef(
+    biblePick.book,
+    biblePick.chapter,
+    biblePick.start,
+    biblePick.end
+  );
+  if (els.bibleRef.value !== labels.english) {
+    els.bibleRef.value = labels.english;
+  }
+}
+
+function bibleStatusText() {
+  const passage = selectedPassage();
+  if (!passage) {
+    return biblePick.rangeArmed
+      ? "Tap the last verse to finish the range."
+      : "";
+  }
+  const verseText =
+    passage.parsed.start === passage.parsed.end
+      ? "1 verse"
+      : `${passage.parsed.end - passage.parsed.start + 1} verses`;
+  if (biblePick.rangeArmed) {
+    return `Range starts at ${passage.parsed.start}. Tap the last verse.`;
+  }
+  return `${passage.label.bilingual} · ${verseText} · ${passage.slides.length} slides`;
+}
+
+function setBibleRange(start, end, anchor = start, options = {}) {
+  if (!biblePick.book) {
+    return;
+  }
+  const count = verseCount(biblePick.book, biblePick.chapter);
+  const range = clampVerseRange(start, end, count);
+  biblePick.start = range.start;
+  biblePick.end = range.end;
+  biblePick.anchor = Math.min(Math.max(1, Number(anchor) || range.start), count);
+  if (!options.keepArmed) {
+    biblePick.rangeArmed = false;
+  }
+  syncBibleRef();
+  if (options.rebuild) {
+    renderBiblePicker();
+    return;
+  }
+  updateVerseSelection();
+  if (els.bibleStatus) {
+    els.bibleStatus.textContent = bibleStatusText();
+  }
+}
+
+function updateVerseSelection() {
+  if (!els.verseList) {
+    return;
+  }
+  els.verseList.querySelectorAll("[data-verse]").forEach((button) => {
+    const verse = Number(button.dataset.verse);
+    const inRange = verse >= biblePick.start && verse <= biblePick.end;
+    button.classList.toggle("is-in-range", inRange);
+    button.classList.toggle(
+      "is-active",
+      verse === biblePick.start || verse === biblePick.end
+    );
+    button.classList.toggle(
+      "is-armed",
+      biblePick.rangeArmed && verse === biblePick.anchor
+    );
+    button.setAttribute("aria-pressed", inRange ? "true" : "false");
+  });
+  if (els.bibleFrom && document.activeElement !== els.bibleFrom) {
+    els.bibleFrom.value = String(biblePick.start);
+  }
+  if (els.bibleTo && document.activeElement !== els.bibleTo) {
+    els.bibleTo.value = String(biblePick.end);
+  }
+}
+
+function verseFromPoint(clientX, clientY) {
+  const node = document.elementFromPoint(clientX, clientY);
+  const button = node?.closest?.("[data-verse]");
+  return button ? Number(button.dataset.verse) : 0;
+}
+
+function bindVerseChip(button, verse) {
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button) {
+      return;
+    }
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    verseGesture = {
+      pointerId: event.pointerId,
+      start: verse,
+      dragging: false,
+      longPress: false,
+      shift: event.shiftKey,
+      meta: event.metaKey || event.ctrlKey,
+      longTimer: setTimeout(() => {
+        if (!verseGesture || verseGesture.pointerId !== event.pointerId) {
+          return;
+        }
+        verseGesture.longPress = true;
+        biblePick.anchor = verse;
+        biblePick.rangeArmed = true;
+        setBibleRange(verse, verse, verse, { keepArmed: true });
+        if (els.bibleStatus) {
+          els.bibleStatus.textContent = "Tap the last verse to finish the range.";
+        }
+      }, 450),
+    };
+  });
+  button.addEventListener("pointermove", (event) => {
+    if (!verseGesture || verseGesture.pointerId !== event.pointerId) {
+      return;
+    }
+    const next = verseFromPoint(event.clientX, event.clientY);
+    if (!next || next === verseGesture.start) {
+      return;
+    }
+    verseGesture.dragging = true;
+    clearTimeout(verseGesture.longTimer);
+    setBibleRange(verseGesture.start, next, verseGesture.start);
+  });
+  const finishGesture = (event) => {
+    if (!verseGesture || verseGesture.pointerId !== event.pointerId) {
+      return;
+    }
+    clearTimeout(verseGesture.longTimer);
+    const next = verseFromPoint(event.clientX, event.clientY) || verseGesture.start;
+    const gesture = verseGesture;
+    verseGesture = null;
+    if (gesture.dragging) {
+      setBibleRange(gesture.start, next, gesture.start);
+      return;
+    }
+    if (gesture.longPress) {
+      return;
+    }
+    if (gesture.shift || biblePick.rangeArmed) {
+      setBibleRange(biblePick.anchor || biblePick.start, next, biblePick.anchor);
+      return;
+    }
+    if (gesture.meta) {
+      setBibleRange(
+        Math.min(biblePick.start, next),
+        Math.max(biblePick.end, next),
+        biblePick.anchor
+      );
+      return;
+    }
+    setBibleRange(next, next, next);
+  };
+  button.addEventListener("pointerup", finishGesture);
+  button.addEventListener("pointercancel", (event) => {
+    if (!verseGesture || verseGesture.pointerId !== event.pointerId) {
+      return;
+    }
+    clearTimeout(verseGesture.longTimer);
+    verseGesture = null;
+    biblePick.rangeArmed = false;
+    updateVerseSelection();
+  });
+}
+
+function renderChapters() {
+  if (!els.chapterList || !els.chapterLabel) {
+    return;
+  }
+  els.chapterList.replaceChildren();
+  const book = biblePick.book;
+  if (!book) {
+    els.chapterList.hidden = true;
+    els.chapterLabel.hidden = true;
+    return;
+  }
+  els.chapterList.hidden = false;
+  els.chapterLabel.hidden = false;
+  els.chapterLabel.textContent = `Chapters · ${book.chapters.length}`;
+  book.chapters.forEach((_, index) => {
+    const chapter = index + 1;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `bible-chip${chapter === biblePick.chapter ? " is-active" : ""}`;
+    button.textContent = String(chapter);
+    button.setAttribute("aria-pressed", chapter === biblePick.chapter ? "true" : "false");
+    button.addEventListener("click", () => {
+      biblePick.chapter = chapter;
+      biblePick.rangeArmed = false;
+      setBibleRange(1, 1, 1, { rebuild: true });
+    });
+    els.chapterList.append(button);
+  });
+}
+
+function renderVerses() {
+  if (!els.verseList || !els.verseLabel) {
+    return;
+  }
+  els.verseList.replaceChildren();
+  const book = biblePick.book;
+  const count = book ? verseCount(book, biblePick.chapter) : 0;
+  if (!book || !count) {
+    els.verseList.hidden = true;
+    els.verseLabel.hidden = true;
+    return;
+  }
+  els.verseList.hidden = false;
+  els.verseLabel.hidden = false;
+  els.verseLabel.textContent = `Verses · ${formatBookName(book)} ${biblePick.chapter}`;
+  for (let verse = 1; verse <= count; verse += 1) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.verse = String(verse);
+    button.textContent = String(verse);
+    button.className = "bible-chip";
+    bindVerseChip(button, verse);
+    els.verseList.append(button);
+  }
+  updateVerseSelection();
+}
+
 function renderBooks() {
+  if (!els.bookList) {
+    return;
+  }
   els.bookList.replaceChildren();
-  searchBooks(bible, els.bibleRef.value).forEach((book) => {
+  const matches = bible ? searchBooks(bible, els.bibleRef.value) : [];
+  if (els.bookLabel) {
+    els.bookLabel.textContent = matches.length === (bible?.books.length || 0)
+      ? "Books"
+      : `${matches.length} matching books`;
+  }
+  let lastTestament = null;
+  matches.forEach((book) => {
+    if (matches.length > 10 && book.testament !== lastTestament) {
+      lastTestament = book.testament;
+      const heading = document.createElement("li");
+      heading.className = "bible-testament";
+      heading.textContent =
+        book.testament === "nt" ? "New Testament" : "Old Testament";
+      els.bookList.append(heading);
+    }
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = `${book.name} · ${book.english}`;
+    button.className = `book-item${
+      biblePick.book?.id === book.id ? " is-active" : ""
+    }`;
+    button.textContent = formatBookName(book);
+    const small = document.createElement("small");
+    small.textContent = `${book.chapters.length} chapters`;
+    button.append(small);
     button.addEventListener("click", () => {
-      els.bibleRef.value = `${book.english} 1:1`;
-      els.bibleStatus.textContent = `${book.name} has ${book.chapters.length} chapters.`;
+      biblePick.book = book;
+      biblePick.chapter = 1;
+      biblePick.rangeArmed = false;
+      setBibleRange(1, 1, 1, { rebuild: true });
+      els.bibleBookHeading?.scrollIntoView({ block: "nearest" });
     });
     li.append(button);
     els.bookList.append(li);
   });
+}
+
+function renderBiblePicker() {
+  const book = biblePick.book;
+  if (els.bibleBookHeading) {
+    els.bibleBookHeading.hidden = !book;
+    els.bibleBookHeading.textContent = book ? formatBookName(book) : "";
+  }
+  if (els.bibleRange) {
+    els.bibleRange.hidden = !book;
+  }
+  if (els.bibleFrom && book) {
+    const count = verseCount(book, biblePick.chapter);
+    els.bibleFrom.max = String(count);
+    els.bibleFrom.value = String(biblePick.start);
+  }
+  if (els.bibleTo && book) {
+    const count = verseCount(book, biblePick.chapter);
+    els.bibleTo.max = String(count);
+    els.bibleTo.value = String(biblePick.end);
+  }
+  renderChapters();
+  renderVerses();
+  renderBooks();
+  if (els.bibleStatus) {
+    els.bibleStatus.textContent = bibleStatusText();
+  }
+}
+
+function applyBibleRefInput() {
+  const parsed = bible ? parseRef(bible, els.bibleRef.value) : null;
+  if (parsed) {
+    biblePick.book = parsed.book;
+    biblePick.chapter = parsed.chapter;
+    biblePick.start = parsed.start;
+    biblePick.end = parsed.end;
+    biblePick.anchor = parsed.start;
+    biblePick.rangeArmed = false;
+  }
+  renderBiblePicker();
 }
 
 function foldSearchNeedle(needle) {
@@ -862,7 +1195,7 @@ async function start() {
   const songData = await songResponse.json();
   songs = mergeSongs(songData.songs || [], customSongs);
   renderSongs();
-  renderBooks();
+  renderBiblePicker();
   renderPendingMedia();
   if (service.length) {
     currentItem = 0;
@@ -903,11 +1236,13 @@ document.querySelector("#clear-service").addEventListener("click", () => {
   saveService();
   selectItem(0, 0);
 });
-document.querySelector("#add-passage").addEventListener("click", () => addPassage(els.bibleRef.value));
+document.querySelector("#add-passage").addEventListener("click", () =>
+  addPassage(els.bibleRef.value)
+);
 document.querySelector("#preview-passage").addEventListener("click", () => {
-  const passage = passageSlides(bible, els.bibleRef.value);
+  const passage = selectedPassage();
   els.bibleStatus.textContent = passage
-    ? `${passage.label.tongan} · ${passage.slides.length} slides`
+    ? `${passage.label.bilingual} · ${passage.slides.length} slides`
     : "That reference was not found.";
 });
 document.querySelector("#save-song").addEventListener("click", saveSong);
@@ -957,12 +1292,49 @@ document.addEventListener("paste", (event) => {
 });
 els.songSearch.addEventListener("input", () => renderSongTab("songs"));
 els.hymnSearch.addEventListener("input", () => renderSongTab("hymns"));
-els.bibleRef.addEventListener("input", renderBooks);
+els.bibleRef.addEventListener("input", applyBibleRefInput);
 els.bibleRef.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
     addPassage(els.bibleRef.value);
   }
+});
+let fromToTimer = null;
+
+function applyFromToField(edited, { allowIncomplete = false } = {}) {
+  if (!biblePick.book) {
+    return;
+  }
+  const start = Number(els.bibleFrom?.value);
+  const end = Number(els.bibleTo?.value);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 1 || end < 1) {
+    return;
+  }
+  const count = verseCount(biblePick.book, biblePick.chapter);
+  if (
+    !allowIncomplete &&
+    !shouldCommitEditedField(start, end, edited, count)
+  ) {
+    return;
+  }
+  const range = rangeFromEditedField(start, end, edited, count);
+  setBibleRange(range.start, range.end, range.start);
+}
+
+function scheduleFromTo(edited) {
+  clearTimeout(fromToTimer);
+  fromToTimer = setTimeout(() => applyFromToField(edited), 450);
+}
+
+els.bibleFrom?.addEventListener("input", () => scheduleFromTo("start"));
+els.bibleFrom?.addEventListener("change", () => {
+  clearTimeout(fromToTimer);
+  applyFromToField("start", { allowIncomplete: true });
+});
+els.bibleTo?.addEventListener("input", () => scheduleFromTo("end"));
+els.bibleTo?.addEventListener("change", () => {
+  clearTimeout(fromToTimer);
+  applyFromToField("end", { allowIncomplete: true });
 });
 
 document.querySelectorAll(".tabs button").forEach((button) => {

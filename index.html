@@ -86,15 +86,31 @@
         <div class="panel-body" id="tab-bible" hidden>
           <label>
             Reference
-            <input id="bible-ref" type="text" placeholder="John 3:16 or Sione 3.16">
+            <input id="bible-ref" type="text" placeholder="John 3:16-18 or Sione 3.16-18">
           </label>
+          <p class="bible-book-heading" id="bible-book-heading" hidden></p>
+          <div class="bible-range" id="bible-range" hidden>
+            <label>
+              From verse
+              <input id="bible-from" type="number" inputmode="numeric" min="1" step="1">
+            </label>
+            <label>
+              To verse
+              <input id="bible-to" type="number" inputmode="numeric" min="1" step="1">
+            </label>
+          </div>
           <div class="header-actions">
             <button class="btn primary" id="add-passage" type="button">Add passage</button>
             <button class="btn" id="preview-passage" type="button">Preview</button>
           </div>
           <p class="status" id="bible-status"></p>
+          <p class="muted bible-picker-label" id="chapter-label" hidden>Chapters</p>
+          <div class="bible-grid" id="chapter-list" hidden></div>
+          <p class="muted bible-picker-label" id="verse-label" hidden>Verses</p>
+          <div class="bible-grid bible-verses" id="verse-list" hidden></div>
+          <p class="muted bible-picker-label" id="book-label">Books</p>
           <ul class="list" id="book-list"></ul>
-          <p class="help">Tongan Revised West Version, public domain. Search by English or Tongan book name.</p>
+          <p class="help">Book names are English / Tongan, for example John / Sione. Tap a verse, or pick several at once: drag, hold then tap the last verse, Shift-click, or From–To. The projector still shows each verse as its own slide.</p>
         </div>
 
         <div class="panel-body" id="tab-media" hidden>
