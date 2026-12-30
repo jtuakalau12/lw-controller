@@ -33,7 +33,7 @@ The operator reads left to right: **Songs → Service order → Live show**. On 
 3. **Live show** — press **Show live** or **Next** (or tap a slide row) to send the current slide to the projector. Click **Open projector** for `present.html`.
 4. Use **Logo**, **Blank**, or **Black** between items. Arrow keys still work on a laptop.
 
-**Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. A `.pptx` upload uses the picture on each slide (or the first picture if the slides are text-only).
+**Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. For Keynote, use **File → Export To → Images**. A `.pptx` or `.key` upload uses the pictures stored in the file (or the first picture if the slides are text-only).
 
 Bible books are listed as **English / Tongan**, for example `John / Sione`. Search still accepts either name: `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`. Pick a book, then a chapter, then verses. Tap one verse, or select a range in one action: drag across verse numbers, hold a verse then tap the last one, Shift-click, Ctrl/Cmd-click to extend, or use the From–To fields. A range such as John 3:16-18 is one service item; the projector still shows each verse as its own slide.
 

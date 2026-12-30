@@ -123,10 +123,10 @@
             id="media-drop"
             tabindex="0"
             role="button"
-            aria-label="Drop or choose image or PowerPoint files"
+            aria-label="Drop or choose image, PowerPoint, or Keynote files"
           >
-            <input id="media-input" type="file" accept=".png,.jpg,.jpeg,.webp,.pptx,image/png,image/jpeg,image/webp" multiple>
-            <p>Drop PNG, JPG, WEBP, or PowerPoint (.pptx)</p>
+            <input id="media-input" type="file" accept=".png,.jpg,.jpeg,.webp,.pptx,.key,image/png,image/jpeg,image/webp,application/vnd.apple.keynote" multiple>
+            <p>Drop PNG, JPG, WEBP, PowerPoint (.pptx), or Keynote (.key)</p>
             <p class="muted">or click to choose files</p>
           </div>
           <div class="media-thumbs" id="media-thumbs"></div>
@@ -134,7 +134,7 @@
             <button class="btn primary" id="add-media" type="button" disabled>Add to service</button>
           </div>
           <p class="status" id="media-status"></p>
-          <p class="help">Pictures show full-screen on the live projector. For a whole PowerPoint, use File → Export (or Save As) and export slides as PNG or JPG, then drop those images. A .pptx file uses the picture on each slide. Uploads stay in this browser.</p>
+          <p class="help">Pictures show full-screen on the live projector. For a whole PowerPoint or Keynote, export slides as PNG or JPG (PowerPoint: File → Export; Keynote: File → Export To → Images), then drop those images. A .pptx or .key file uses the pictures inside it. Uploads stay in this browser.</p>
         </div>
 
         <div class="panel-body" id="tab-edit" hidden>

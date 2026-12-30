@@ -118,7 +118,9 @@ function isMediaItem(item) {
       (item.type === "media" ||
         item.type === "image" ||
         item.type === "pptx" ||
-        item.type === "powerpoint")
+        item.type === "powerpoint" ||
+        item.type === "keynote" ||
+        item.type === "key")
   );
 }
 
@@ -126,6 +128,9 @@ function mediaKindLabel(item) {
   const kind = String(item?.kind || item?.type || "").toLowerCase();
   if (kind === "pptx" || kind === "powerpoint") {
     return "PowerPoint";
+  }
+  if (kind === "keynote" || kind === "key") {
+    return "Keynote";
   }
   if (kind === "image" || kind === "media") {
     return "Image";
@@ -653,15 +658,18 @@ async function queueMediaFiles(fileList) {
 function addMediaToService() {
   if (!pendingMedia.length) {
     if (els.mediaStatus) {
-      els.mediaStatus.textContent = "Drop a PNG, JPG, WEBP, or PowerPoint file first.";
+      els.mediaStatus.textContent = "Drop a PNG, JPG, WEBP, PowerPoint, or Keynote file first.";
     }
     return;
   }
   const title =
     els.mediaTitle.value.trim() || titleFromFilename(pendingMedia[0].name) || "Image";
+  const sources = new Set(pendingMedia.map((slide) => slide.source).filter(Boolean));
+  const kind = sources.size === 1 ? [...sources][0] : "image";
   const item = {
     id: `item-${Date.now()}`,
     type: "media",
+    kind,
     title,
     slides: pendingMedia.map((slide) => ({ name: slide.name, image: slide.image })),
   };

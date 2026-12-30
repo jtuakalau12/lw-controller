@@ -10,12 +10,23 @@ const RASTER_EXT = {
 };
 const IMAGE_FILE_RE = /\.(png|jpe?g|webp)$/i;
 const PPTX_FILE_RE = /\.pptx$/i;
+const KEY_FILE_RE = /\.key$/i;
+const KEYNOTE_MIME = new Set([
+  "application/vnd.apple.keynote",
+  "application/x-iwork-keynote-sffkey",
+  "application/x-iwork-keynote",
+]);
+const SKIP_KEYNOTE_NAME = /(preview-micro|preview-web|preview-tiny|-small)(\.|$)|\/quicklook\//i;
+const MIN_KEYNOTE_BYTES = 1024;
 const MAX_EDGE = 1920;
 const MAX_DATA_URL = 160000;
 const EXPORT_NOTE =
   "For text-only PowerPoint slides, use File → Export (or Save As) and export slides as PNG or JPG, then drop those images here.";
+const KEYNOTE_EXPORT_NOTE =
+  "For a whole Keynote deck, use File → Export To → Images (PNG or JPEG), then drop those files here.";
 
-export const MEDIA_ACCEPT = ".png,.jpg,.jpeg,.webp,.pptx,image/png,image/jpeg,image/webp";
+export const MEDIA_ACCEPT =
+  ".png,.jpg,.jpeg,.webp,.pptx,.key,image/png,image/jpeg,image/webp,application/vnd.apple.keynote";
 
 export function mimeFromName(name) {
   const ext = String(name || "")
@@ -40,10 +51,16 @@ export function isPptxFile(file) {
   );
 }
 
+export function isKeynoteFile(file) {
+  const name = file?.name || "";
+  const type = String(file?.type || "");
+  return KEY_FILE_RE.test(name) || KEYNOTE_MIME.has(type);
+}
+
 export function titleFromFilename(name) {
   return String(name || "")
     .replace(/^.*[/\\]/, "")
-    .replace(/\.(png|jpe?g|webp|pptx)$/i, "")
+    .replace(/\.(png|jpe?g|webp|pptx|key)$/i, "")
     .replace(/[_-]+/g, " ")
     .trim();
 }
@@ -77,7 +94,7 @@ export async function unzip(buffer) {
     }
   }
   if (eocd < 0) {
-    throw new Error("That PowerPoint file could not be read.");
+    throw new Error("That presentation file could not be read.");
   }
   const count = u16(view, eocd + 10);
   let offset = u32(view, eocd + 16);
@@ -221,6 +238,40 @@ export async function pptxSlideImages(buffer) {
   return { slides: [], warning: EXPORT_NOTE };
 }
 
+export async function keynoteSlideImages(buffer) {
+  const files = await unzip(buffer);
+  const dataPaths = [...files.keys()]
+    .filter((name) => {
+      if (!/^data\//i.test(name) || !mimeFromName(name) || SKIP_KEYNOTE_NAME.test(name)) {
+        return false;
+      }
+      const bytes = files.get(name);
+      return Boolean(bytes && bytes.length >= MIN_KEYNOTE_BYTES);
+    })
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  if (dataPaths.length) {
+    return {
+      slides: dataPaths.map((path, index) => ({
+        name: `Slide ${index + 1}`,
+        mime: mimeFromName(path),
+        bytes: files.get(path),
+      })),
+      warning: "",
+    };
+  }
+  const previewPaths = [...files.keys()].filter((name) =>
+    /^(preview|quicklook\/thumbnail)\.(jpe?g|png|webp)$/i.test(name)
+  );
+  const preview = pickLargestRaster(files, previewPaths);
+  if (preview) {
+    return {
+      slides: [{ name: "Slide 1", mime: preview.mime, bytes: preview.bytes }],
+      warning: KEYNOTE_EXPORT_NOTE,
+    };
+  }
+  return { slides: [], warning: KEYNOTE_EXPORT_NOTE };
+}
+
 function dataUrlLengthOk(url) {
   return typeof url === "string" && url.startsWith("data:image/") && url.length <= MAX_DATA_URL;
 }
@@ -292,12 +343,30 @@ async function slideFromBlob(blob, name) {
   };
 }
 
+async function slidesFromDeck(file, extract, source, emptyNote) {
+  const extracted = await extract(await file.arrayBuffer());
+  const slides = [];
+  const notes = [];
+  if (!extracted.slides.length) {
+    notes.push(`No pictures in ${file.name}. ${emptyNote}`);
+    return { slides, notes };
+  }
+  for (const slide of extracted.slides) {
+    const blob = new Blob([slide.bytes], { type: slide.mime });
+    slides.push({ ...(await slideFromBlob(blob, slide.name)), source });
+  }
+  if (extracted.warning) {
+    notes.push(extracted.warning);
+  }
+  return { slides, notes };
+}
+
 export async function filesToMediaSlides(fileList) {
   const files = [...(fileList || [])];
   const slides = [];
   const notes = [];
   if (!files.length) {
-    return { slides, warning: "Drop a PNG, JPG, WEBP, or PowerPoint file." };
+    return { slides, warning: "Drop a PNG, JPG, WEBP, PowerPoint, or Keynote file." };
   }
   for (const file of files) {
     if (isImageFile(file)) {
@@ -308,26 +377,19 @@ export async function filesToMediaSlides(fileList) {
       }
       continue;
     }
-    if (isPptxFile(file)) {
+    if (isPptxFile(file) || isKeynoteFile(file)) {
       try {
-        const extracted = await pptxSlideImages(await file.arrayBuffer());
-        if (!extracted.slides.length) {
-          notes.push(`No pictures in ${file.name}. ${EXPORT_NOTE}`);
-          continue;
-        }
-        for (const slide of extracted.slides) {
-          const blob = new Blob([slide.bytes], { type: slide.mime });
-          slides.push(await slideFromBlob(blob, slide.name));
-        }
-        if (extracted.warning) {
-          notes.push(extracted.warning);
-        }
+        const extracted = isPptxFile(file)
+          ? await slidesFromDeck(file, pptxSlideImages, "pptx", EXPORT_NOTE)
+          : await slidesFromDeck(file, keynoteSlideImages, "keynote", KEYNOTE_EXPORT_NOTE);
+        slides.push(...extracted.slides);
+        notes.push(...extracted.notes);
       } catch (error) {
         notes.push(error.message || `Could not read ${file.name}.`);
       }
       continue;
     }
-    notes.push(`${file.name} is not a PNG, JPG, WEBP, or PowerPoint (.pptx) file.`);
+    notes.push(`${file.name} is not a PNG, JPG, WEBP, PowerPoint (.pptx), or Keynote (.key) file.`);
   }
   return {
     slides,
