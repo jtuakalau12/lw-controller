@@ -1,6 +1,93 @@
 const STORAGE_KEY = "lw-presentation-songs";
 const TONGAN_MARK = /[āēīōūĀĒĪŌŪʻ]/;
 const HYMN_IDS = new Set(["amazing-grace", "holy-holy-holy", "doxology"]);
+const ENGLISH_TITLE_EXCEPTIONS = new Set(["o be careful little eyes"]);
+const TONGAN_TITLE_WORDS = new Set([
+  "atonai",
+  "eiki",
+  "eku",
+  "emalata",
+  "faitokonia",
+  "fakaofo",
+  "fakafetai",
+  "fakahevani",
+  "fakalaumalie",
+  "fakamalo",
+  "fakamaa",
+  "fanongo",
+  "feilaulau",
+  "fekumi",
+  "fiefia",
+  "fiemau",
+  "fili",
+  "finangalo",
+  "foaki",
+  "foki",
+  "fotu",
+  "fuka",
+  "hahau",
+  "hange",
+  "hau",
+  "heamoni",
+  "himi",
+  "hinehina",
+  "hola",
+  "hounga",
+  "huafa",
+  "ikai",
+  "ikuna",
+  "inasi",
+  "kalevale",
+  "kapasa",
+  "katoa",
+  "kiate",
+  "kinautolu",
+  "koe",
+  "koloa",
+  "kolosi",
+  "koula",
+  "laumalie",
+  "liliu",
+  "lotu",
+  "luva",
+  "malae",
+  "malava",
+  "manonga",
+  "maonioni",
+  "mau",
+  "monuia",
+  "mooni",
+  "moui",
+  "ngaohi",
+  "ngaue",
+  "nonga",
+  "ofa",
+  "oku",
+  "omai",
+  "omi",
+  "otua",
+  "pehe",
+  "pekia",
+  "pilikimi",
+  "safaia",
+  "siasi",
+  "sihova",
+  "siliva",
+  "sinou",
+  "sisu",
+  "taataa",
+  "taemanonga",
+  "talanoa",
+  "tamai",
+  "tataki",
+  "tatau",
+  "tauhi",
+  "teu",
+  "tohitapu",
+  "tulou",
+  "ufiufi",
+  "vaiola",
+]);
 const SONG_RECORD_KEYS = ["id", "title", "folder", "firstLine", "slides"];
 const PPT_JUNK_LINE =
   /^(edit master text styles|click to edit(?: the text)?|second level|third level|fourth level|fifth level)$/i;
@@ -75,6 +162,14 @@ export function isHymnRecord(song) {
   return song?.folder === "Hymns" || HYMN_IDS.has(song?.id);
 }
 
+export function isHimiTitle(title) {
+  return /^(himi)\b/.test(foldSearchText(title));
+}
+
+export function isTonganHymn(song) {
+  return Boolean(song && isHimiTitle(song.title));
+}
+
 export function buildSongsFile(existingSongs, catalog) {
   const hymns = (existingSongs || []).filter(isHymnRecord).map(hymnToRecord).filter(Boolean);
   const imported = catalogToSongs(catalog);
@@ -98,7 +193,7 @@ export function songSlides(song) {
   const slides = [
     {
       kind: "song",
-      kicker: song.language === "to" ? "Hiva" : "Song",
+      kicker: isTonganHymn(song) ? "Himi" : song.language === "to" ? "Hiva" : "Song",
       title: song.title,
       lines: [],
       footer: song.copyright || "",
@@ -532,6 +627,19 @@ function dedupeSongs(songs) {
   return kept.map((song) => storedSong({ ...song, id: uniqueCatalogId(song.title, used) }));
 }
 
+function looksLikeTonganTitle(title) {
+  const folded = foldSearchText(title);
+  if (!folded || ENGLISH_TITLE_EXCEPTIONS.has(folded)) {
+    return false;
+  }
+  const tokens = folded.split(" ").filter(Boolean);
+  if (tokens.some((token) => TONGAN_TITLE_WORDS.has(token))) {
+    return true;
+  }
+  const text = String(title || "").trim();
+  return /^(?:['\u02bb\u2018\u2019])[aeiou]/i.test(text) || /[aeiou]['\u02bb\u2018\u2019][aeiou]/i.test(text);
+}
+
 function inferLanguage(song) {
   if (song.folder === "HIMI") {
     return "to";
@@ -540,13 +648,11 @@ function inferLanguage(song) {
     return "en";
   }
   const title = song.title || "";
-  const text = `${title}\n${(song.slides || []).join("\n")}`;
-  if (TONGAN_MARK.test(text)) {
+  if (looksLikeTonganTitle(title)) {
     return "to";
   }
-  if (
-    /^'?((eiki|oku|e |o |u |ikai|sisu|ko e|himi|teu |mau |omai)\b)/i.test(title)
-  ) {
+  const text = `${title}\n${(song.slides || []).join("\n")}`;
+  if (TONGAN_MARK.test(text)) {
     return "to";
   }
   return "en";

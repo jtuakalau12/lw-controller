@@ -1,6 +1,8 @@
 import { passageSlides, searchBooks } from "./bible.js";
+import { filesToMediaSlides, MEDIA_ACCEPT, titleFromFilename } from "./media.js";
 import {
   firstLyricLines,
+  isTonganHymn,
   loadCustomSongs,
   matchingLyricLine,
   mergeSongs,
@@ -21,6 +23,9 @@ const els = {
   songList: document.querySelector("#song-list"),
   songSearch: document.querySelector("#song-search"),
   songCount: document.querySelector("#song-count"),
+  hymnList: document.querySelector("#hymn-list"),
+  hymnSearch: document.querySelector("#hymn-search"),
+  hymnCount: document.querySelector("#hymn-count"),
   bookList: document.querySelector("#book-list"),
   bibleRef: document.querySelector("#bible-ref"),
   bibleStatus: document.querySelector("#bible-status"),
@@ -34,6 +39,13 @@ const els = {
   songLanguage: document.querySelector("#song-language"),
   songBody: document.querySelector("#song-body"),
   songStatus: document.querySelector("#song-status"),
+  mediaTitle: document.querySelector("#media-title"),
+  mediaDrop: document.querySelector("#media-drop"),
+  mediaInput: document.querySelector("#media-input"),
+  mediaThumbs: document.querySelector("#media-thumbs"),
+  mediaStatus: document.querySelector("#media-status"),
+  addMedia: document.querySelector("#add-media"),
+  orderCount: document.querySelector("#order-count"),
 };
 
 let bible = null;
@@ -45,6 +57,7 @@ let currentSlide = 0;
 let liveSlides = [];
 let mode = "logo";
 let editingId = null;
+let pendingMedia = [];
 
 function loadService() {
   try {
@@ -71,6 +84,52 @@ function songById(id) {
   return songs.find((song) => song.id === id) || null;
 }
 
+function isMediaItem(item) {
+  return Boolean(
+    item &&
+      (item.type === "media" ||
+        item.type === "image" ||
+        item.type === "pptx" ||
+        item.type === "powerpoint" ||
+        item.type === "keynote" ||
+        item.type === "key")
+  );
+}
+
+function mediaKindLabel(item) {
+  const kind = String(item?.kind || item?.type || "").toLowerCase();
+  if (kind === "pptx" || kind === "powerpoint") {
+    return "PowerPoint";
+  }
+  if (kind === "keynote" || kind === "key") {
+    return "Keynote";
+  }
+  if (kind === "image" || kind === "media") {
+    return "Image";
+  }
+  return "Media";
+}
+
+function mediaSlides(item) {
+  const raw =
+    Array.isArray(item.slides) && item.slides.length
+      ? item.slides
+      : item.src || item.image
+        ? [{ image: item.src || item.image, name: item.title || "Image" }]
+        : [];
+  return raw
+    .filter((slide) => slide?.image || slide?.src)
+    .map((slide, index) => ({
+      kind: slide.kind || item.kind || "image",
+      kicker: item.title || mediaKindLabel(item),
+      title: slide.title || "",
+      lines: slide.lines || [],
+      footer: slide.footer || "",
+      image: slide.image || slide.src || "",
+      name: slide.name || `Image ${index + 1}`,
+    }));
+}
+
 function slidesForItem(item) {
   if (!item) {
     return [];
@@ -79,6 +138,9 @@ function slidesForItem(item) {
     const song = songById(item.songId);
     return song ? songSlides(song) : [];
   }
+  if (isMediaItem(item)) {
+    return mediaSlides(item);
+  }
   const passage = bible ? passageSlides(bible, item.ref) : null;
   return passage ? passage.slides : [];
 }
@@ -86,6 +148,9 @@ function slidesForItem(item) {
 function itemLabel(item) {
   if (item.type === "song") {
     return songById(item.songId)?.title || "Missing song";
+  }
+  if (isMediaItem(item)) {
+    return item.title || mediaKindLabel(item);
   }
   const passage = bible ? passageSlides(bible, item.ref) : null;
   return passage ? passage.label.tongan : item.ref;
@@ -108,6 +173,7 @@ function currentState() {
     title: slide.title,
     lines: slide.lines,
     footer: slide.footer,
+    image: slide.image || slide.src || "",
     slideIndex: currentSlide,
     slideCount: liveSlides.length,
   };
@@ -118,7 +184,7 @@ function slideSummary(slide) {
   if (lines.length) {
     return lines.join(" ");
   }
-  return slide.title || slide.kicker || "Slide";
+  return slide.name || slide.title || slide.kicker || "Slide";
 }
 
 function firstLyricIndex(slides) {
@@ -135,12 +201,12 @@ function renderLyricsList() {
   els.lyricsList.replaceChildren();
   const item = service[currentItem];
   if (!item || !liveSlides.length) {
-    els.lyricsLabel.textContent = "Song lyrics";
+    els.lyricsLabel.textContent = "Slides";
     const empty = document.createElement("li");
     empty.className = "muted";
     empty.textContent = item
-      ? "This item has no lyric slides."
-      : "Select a song in the service order to see its lyrics.";
+      ? "This item has no slides."
+      : "Select an item in the service order to see its slides.";
     els.lyricsList.append(empty);
     return;
   }
@@ -152,12 +218,11 @@ function renderLyricsList() {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `lyrics-slide${
-      mode === "live" && index === currentSlide ? " is-active" : ""
-    }`;
+    button.className = `lyrics-slide${index === currentSlide ? " is-active" : ""}`;
     const kicker = document.createElement("small");
-    kicker.textContent =
-      slide.lines?.length && slide.title
+    kicker.textContent = slide.image
+      ? slide.kicker || "Image"
+      : slide.lines?.length && slide.title
         ? slide.title
         : slide.kicker || `Slide ${index + 1}`;
     const body = document.createElement("span");
@@ -166,16 +231,29 @@ function renderLyricsList() {
       .filter(Boolean)
       .slice(0, 2);
     body.textContent = previewLines.join(" · ") || slideSummary(slide);
-    button.append(kicker, body);
+    if (slide.image) {
+      button.classList.add("has-thumb");
+      const thumb = document.createElement("img");
+      thumb.className = "lyrics-thumb";
+      thumb.src = slide.image;
+      thumb.alt = "";
+      button.append(thumb, kicker, body);
+    } else {
+      button.append(kicker, body);
+    }
     button.addEventListener("click", () => {
       currentSlide = index;
+      if (!liveSlides.length) {
+        return;
+      }
       mode = "live";
+      showFlow("stage");
       renderService();
       publish();
     });
     li.append(button);
     els.lyricsList.append(li);
-    if (mode === "live" && index === currentSlide) {
+    if (index === currentSlide) {
       queueMicrotask(() => {
         button.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
@@ -207,19 +285,24 @@ function publish() {
       : "End of service order";
     els.nextPreview.append(p);
   }
-  els.liveLabel.textContent =
-    mode === "live"
-      ? `Live: ${itemLabel(service[currentItem] || {})} · slide ${currentSlide + 1} of ${liveSlides.length}`
-      : mode === "logo"
-        ? "Projector is showing the logo"
-        : mode === "black"
-          ? "Projector is black"
-          : "Projector is blank";
+  const selected = service[currentItem];
+  if (mode === "live") {
+    els.liveLabel.textContent = `Live: ${itemLabel(selected || {})} · slide ${currentSlide + 1} of ${liveSlides.length}`;
+  } else if (selected && liveSlides.length) {
+    els.liveLabel.textContent = `Ready: ${itemLabel(selected)} · Show live to send to the projector`;
+  } else if (mode === "logo") {
+    els.liveLabel.textContent = "Projector is showing the logo";
+  } else if (mode === "black") {
+    els.liveLabel.textContent = "Projector is black";
+  } else {
+    els.liveLabel.textContent = "Projector is blank";
+  }
 }
 
 function renderPreview(target, state, large) {
   const lines = state.lines || [];
   const textLength = lines.join(" ").length;
+  target.classList.toggle("has-image", Boolean(state.image));
   target.dataset.size =
     lines.length > 6 || textLength > 220
       ? "long"
@@ -231,6 +314,14 @@ function renderPreview(target, state, large) {
     const p = document.createElement("p");
     p.textContent = state.mode === "black" ? "Black" : "Blank";
     target.append(p);
+    return;
+  }
+  if (state.image) {
+    const img = document.createElement("img");
+    img.className = "preview-image";
+    img.src = state.image;
+    img.alt = state.name || state.kicker || "Slide";
+    target.append(img);
     return;
   }
   const wrap = document.createElement("div");
@@ -258,37 +349,76 @@ function setMode(nextMode) {
   publish();
 }
 
-function loadItem(index, slideIndex = 0) {
+function preferredSlideIndex(slides, slideIndex) {
+  if (
+    slideIndex === 0 &&
+    slides[0] &&
+    !(slides[0].lines || []).some((line) => String(line).trim())
+  ) {
+    return firstLyricIndex(slides);
+  }
+  return slideIndex;
+}
+
+function selectItem(index, slideIndex = 0) {
   if (!service.length) {
     liveSlides = [];
     currentItem = 0;
     currentSlide = 0;
-    setMode("logo");
+    if (mode === "live") {
+      mode = "logo";
+    }
     renderService();
+    publish();
     return;
   }
   currentItem = Math.min(Math.max(index, 0), service.length - 1);
   liveSlides = slidesForItem(service[currentItem]);
-  const preferred =
-    slideIndex === 0 && liveSlides[0] && !(liveSlides[0].lines || []).some((line) => String(line).trim())
-      ? firstLyricIndex(liveSlides)
-      : slideIndex;
+  const preferred = preferredSlideIndex(liveSlides, slideIndex);
   currentSlide = Math.min(Math.max(preferred, 0), Math.max(liveSlides.length - 1, 0));
-  mode = liveSlides.length ? "live" : "logo";
+  if (mode === "live" && !liveSlides.length) {
+    mode = "logo";
+  }
   renderService();
   publish();
+}
+
+function goLive(index = currentItem, slideIndex) {
+  const nextSlide =
+    typeof slideIndex === "number"
+      ? slideIndex
+      : currentItem === index
+        ? currentSlide
+        : 0;
+  selectItem(index, nextSlide);
+  if (!liveSlides.length) {
+    mode = "logo";
+    publish();
+    return;
+  }
+  mode = "live";
+  showFlow("stage");
+  renderService();
+  publish();
+}
+
+function loadItem(index, slideIndex = 0) {
+  goLive(index, slideIndex);
 }
 
 function step(direction) {
   if (mode !== "live") {
     if (!liveSlides.length) {
-      loadItem(currentItem, 0);
+      goLive(currentItem, 0);
       return;
     }
     if (direction >= 0) {
       currentSlide = firstLyricIndex(liveSlides);
     }
-    setMode("live");
+    mode = "live";
+    showFlow("stage");
+    renderService();
+    publish();
     return;
   }
   const next = currentSlide + direction;
@@ -306,21 +436,54 @@ function step(direction) {
 
 function renderService() {
   els.serviceList.replaceChildren();
+  if (els.orderCount) {
+    els.orderCount.textContent = service.length ? String(service.length) : "";
+    els.orderCount.hidden = !service.length;
+  }
+  if (!service.length) {
+    const empty = document.createElement("li");
+    empty.className = "muted";
+    empty.textContent =
+      "Service order is empty. Pick songs, Tongan hymns, a Bible passage, or an image.";
+    els.serviceList.append(empty);
+    return;
+  }
   service.forEach((item, index) => {
     const li = document.createElement("li");
-    li.className = `service-item${index === currentItem ? " is-active" : ""}`;
+    const selected = index === currentItem;
+    const live = mode === "live" && selected;
+    li.className = `service-item${selected ? " is-active" : ""}${live ? " is-live" : ""}`;
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = itemLabel(item);
+    const thumbSrc = isMediaItem(item)
+      ? item.thumb ||
+        item.src ||
+        item.image ||
+        item.slides?.[0]?.image ||
+        item.slides?.[0]?.src ||
+        ""
+      : "";
+    if (thumbSrc) {
+      const thumb = document.createElement("img");
+      thumb.className = "service-thumb";
+      thumb.src = thumbSrc;
+      thumb.alt = "";
+      button.append(thumb);
+    }
+    const copy = document.createElement("span");
+    copy.className = "service-copy";
+    copy.append(document.createTextNode(itemLabel(item)));
     const small = document.createElement("small");
-    small.textContent =
-      item.type === "song"
-        ? "Song"
-        : bible && passageSlides(bible, item.ref)
-          ? passageSlides(bible, item.ref).label.english
-          : item.ref;
-    button.append(small);
-    button.addEventListener("click", () => loadItem(index, 0));
+    small.textContent = itemKindLabel(item);
+    copy.append(small);
+    button.append(copy);
+    button.addEventListener("click", () => {
+      if (mode === "live") {
+        goLive(index, 0);
+      } else {
+        selectItem(index, 0);
+      }
+    });
     const actions = document.createElement("div");
     actions.className = "row-actions";
     actions.append(
@@ -364,15 +527,43 @@ function moveItem(index, direction) {
 }
 
 function removeItem(index) {
+  const removingCurrent = index === currentItem;
   service = service.filter((_, itemIndex) => itemIndex !== index);
   saveService();
-  loadItem(Math.min(currentItem, Math.max(service.length - 1, 0)), 0);
+  const nextIndex = Math.min(currentItem, Math.max(service.length - 1, 0));
+  if (mode === "live" && (removingCurrent || service.length)) {
+    if (service.length) {
+      goLive(nextIndex, 0);
+    } else {
+      selectItem(0, 0);
+    }
+    return;
+  }
+  selectItem(nextIndex, 0);
 }
 
 function addSong(songId) {
   service.push({ id: `item-${Date.now()}`, type: "song", songId });
   saveService();
-  renderService();
+  if (mode === "live") {
+    renderService();
+    return;
+  }
+  selectItem(service.length - 1, 0);
+}
+
+function itemKindLabel(item) {
+  if (item.type === "song") {
+    return isTonganHymn(songById(item.songId)) ? "Himi" : "Song";
+  }
+  if (isMediaItem(item)) {
+    const count = item.slides?.length || (item.src || item.image ? 1 : 0);
+    const kind = mediaKindLabel(item);
+    return count <= 1 ? kind : `${kind} · ${count} slides`;
+  }
+  return bible && passageSlides(bible, item.ref)
+    ? passageSlides(bible, item.ref).label.english
+    : item.ref;
 }
 
 function addPassage(ref) {
@@ -384,46 +575,162 @@ function addPassage(ref) {
   els.bibleStatus.textContent = `${passage.label.tongan} · ${passage.slides.length} slides`;
   service.push({ id: `item-${Date.now()}`, type: "bible", ref: passage.label.english });
   saveService();
-  renderService();
+  if (mode === "live") {
+    renderService();
+    return;
+  }
+  selectItem(service.length - 1, 0);
+}
+
+function renderPendingMedia() {
+  if (!els.mediaThumbs) {
+    return;
+  }
+  els.mediaThumbs.replaceChildren();
+  pendingMedia.forEach((slide, index) => {
+    const figure = document.createElement("figure");
+    const img = document.createElement("img");
+    img.src = slide.image;
+    img.alt = slide.name || `Image ${index + 1}`;
+    const caption = document.createElement("figcaption");
+    caption.textContent = slide.name || `Image ${index + 1}`;
+    figure.append(img, caption);
+    els.mediaThumbs.append(figure);
+  });
+  if (els.addMedia) {
+    els.addMedia.disabled = !pendingMedia.length;
+  }
+}
+
+async function queueMediaFiles(fileList) {
+  if (!els.mediaStatus) {
+    return;
+  }
+  const files = [...(fileList || [])];
+  if (!files.length) {
+    return;
+  }
+  els.mediaStatus.textContent = files.length === 1 ? "Reading file…" : `Reading ${files.length} files…`;
+  const result = await filesToMediaSlides(files);
+  pendingMedia = pendingMedia.concat(result.slides);
+  if (!els.mediaTitle.value.trim() && result.slides.length) {
+    const firstName = files[0]?.name || result.slides[0].name;
+    els.mediaTitle.value = titleFromFilename(firstName) || "Image";
+  }
+  renderPendingMedia();
+  if (!result.slides.length) {
+    els.mediaStatus.textContent = result.warning || "No images found.";
+    return;
+  }
+  const added =
+    result.slides.length === 1 ? "1 slide ready." : `${result.slides.length} slides ready.`;
+  els.mediaStatus.textContent = result.warning ? `${added} ${result.warning}` : added;
+}
+
+function addMediaToService() {
+  if (!pendingMedia.length) {
+    if (els.mediaStatus) {
+      els.mediaStatus.textContent = "Drop a PNG, JPG, WEBP, PowerPoint, or Keynote file first.";
+    }
+    return;
+  }
+  const title =
+    els.mediaTitle.value.trim() || titleFromFilename(pendingMedia[0].name) || "Image";
+  const sources = new Set(pendingMedia.map((slide) => slide.source).filter(Boolean));
+  const kind = sources.size === 1 ? [...sources][0] : "image";
+  const item = {
+    id: `item-${Date.now()}`,
+    type: "media",
+    kind,
+    title,
+    slides: pendingMedia.map((slide) => ({ name: slide.name, image: slide.image })),
+  };
+  service.push(item);
+  try {
+    saveService();
+  } catch {
+    service.pop();
+    els.mediaStatus.textContent =
+      "This browser is out of space. Remove an image from the service order, or export a smaller PNG or JPG.";
+    return;
+  }
+  const count = item.slides.length;
+  pendingMedia = [];
+  renderPendingMedia();
+  els.mediaStatus.textContent = `Added ${title} · ${count} slide${count === 1 ? "" : "s"}`;
+  if (mode === "live") {
+    renderService();
+    return;
+  }
+  selectItem(service.length - 1, 0);
+}
+
+function songsForTab(tab) {
+  return songs.filter((song) =>
+    tab === "hymns" ? isTonganHymn(song) : !isTonganHymn(song)
+  );
 }
 
 function renderSongs() {
-  const needle = els.songSearch.value;
-  els.songList.replaceChildren();
-  const matches = songs
+  renderSongTab("songs");
+  renderSongTab("hymns");
+}
+
+function renderSongTab(tab) {
+  const isHymns = tab === "hymns";
+  const input = isHymns ? els.hymnSearch : els.songSearch;
+  const list = isHymns ? els.hymnList : els.songList;
+  const count = isHymns ? els.hymnCount : els.songCount;
+  if (!input || !list) {
+    return;
+  }
+  const needle = input.value;
+  const pool = songsForTab(tab);
+  const matches = pool
     .map((song) => ({ song, rank: songSearchRank(song, needle) }))
     .filter((item) => !foldSearchNeedle(needle) || item.rank > 0)
     .sort(
       (a, b) => a.rank - b.rank || a.song.title.localeCompare(b.song.title)
     );
-  if (els.songCount) {
-    els.songCount.textContent = foldSearchNeedle(needle)
-      ? `${matches.length} matching songs`
-      : `${songs.length} songs`;
+  list.replaceChildren();
+  if (count) {
+    if (foldSearchNeedle(needle)) {
+      const noun = isHymns
+        ? matches.length === 1
+          ? "hymn"
+          : "hymns"
+        : matches.length === 1
+          ? "song"
+          : "songs";
+      count.textContent = `${matches.length} matching ${noun}`;
+    } else {
+      count.textContent = isHymns
+        ? `${pool.length} Tongan hymns`
+        : `${pool.length} songs`;
+    }
   }
-  matches
-    .forEach(({ song }) => {
-      const li = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "song-item";
-      button.textContent = song.title;
-      const small = document.createElement("small");
-      small.textContent = songLibraryLabel(song);
-      const preview = document.createElement("span");
-      preview.className = "lyric-preview";
-      const hit = matchingLyricLine(song, needle);
-      const firstLines = firstLyricLines(song);
-      preview.textContent = hit || firstLines.join(" · ");
-      button.append(small);
-      if (hit || firstLines.length) {
-        button.append(preview);
-      }
-      button.addEventListener("click", () => addSong(song.id));
-      button.addEventListener("dblclick", () => fillEditor(song));
-      li.append(button);
-      els.songList.append(li);
-    });
+  matches.forEach(({ song }) => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "song-item";
+    button.textContent = song.title;
+    const small = document.createElement("small");
+    small.textContent = songLibraryLabel(song);
+    const preview = document.createElement("span");
+    preview.className = "lyric-preview";
+    const hit = matchingLyricLine(song, needle);
+    const firstLines = firstLyricLines(song);
+    preview.textContent = hit || firstLines.join(" · ");
+    button.append(small);
+    if (hit || firstLines.length) {
+      button.append(preview);
+    }
+    button.addEventListener("click", () => addSong(song.id));
+    button.addEventListener("dblclick", () => fillEditor(song));
+    li.append(button);
+    list.append(li);
+  });
 }
 
 function renderBooks() {
@@ -447,6 +754,15 @@ function foldSearchNeedle(needle) {
 }
 
 function songLibraryLabel(song) {
+  if (isTonganHymn(song)) {
+    if (song.folder === "HIMI") {
+      return "HIMI · Tongan hymn";
+    }
+    if (song.folder) {
+      return `${song.folder} · Tongan hymn`;
+    }
+    return song.builtin ? "Tongan hymn · Built-in" : "Tongan hymn · Custom";
+  }
   if (song.folder === "Hymns") {
     return "Hymns · Built-in";
   }
@@ -466,6 +782,7 @@ function fillEditor(song) {
   els.songStatus.textContent = song.builtin
     ? "Built-in songs can be copied into a new custom song."
     : "Editing a custom song.";
+  showFlow("library");
   showTab("edit");
 }
 
@@ -508,7 +825,7 @@ function deleteSong() {
   els.songBody.value = "";
   els.songStatus.textContent = "Custom song deleted.";
   renderSongs();
-  loadItem(0, 0);
+  selectItem(0, 0);
 }
 
 function showTab(name) {
@@ -516,8 +833,24 @@ function showTab(name) {
     button.classList.toggle("is-active", button.dataset.tab === name);
   });
   document.querySelector("#tab-songs").hidden = name !== "songs";
+  document.querySelector("#tab-hymns").hidden = name !== "hymns";
   document.querySelector("#tab-bible").hidden = name !== "bible";
+  document.querySelector("#tab-media").hidden = name !== "media";
   document.querySelector("#tab-edit").hidden = name !== "edit";
+}
+
+function showFlow(name) {
+  const flow = name === "service" || name === "stage" ? name : "library";
+  document.body.dataset.flow = flow;
+  document.querySelectorAll(".flow-nav button").forEach((button) => {
+    const active = button.dataset.flow === flow;
+    button.classList.toggle("is-active", active);
+    if (active) {
+      button.setAttribute("aria-current", "step");
+    } else {
+      button.removeAttribute("aria-current");
+    }
+  });
 }
 
 async function start() {
@@ -530,6 +863,7 @@ async function start() {
   songs = mergeSongs(songData.songs || [], customSongs);
   renderSongs();
   renderBooks();
+  renderPendingMedia();
   if (service.length) {
     currentItem = 0;
     liveSlides = slidesForItem(service[0]);
@@ -550,19 +884,24 @@ document.querySelector("#open-projector").addEventListener("click", () => {
 document.querySelector("#show-logo").addEventListener("click", () => setMode("logo"));
 document.querySelector("#show-blank").addEventListener("click", () => setMode("blank"));
 document.querySelector("#show-black").addEventListener("click", () => setMode("black"));
-document.querySelector("#show-live").addEventListener("click", () => {
+function sendLive() {
   if (!liveSlides.length) {
-    loadItem(currentItem, currentSlide);
-  } else {
-    setMode("live");
+    goLive(currentItem, 0);
+    return;
   }
-});
+  mode = "live";
+  showFlow("stage");
+  renderService();
+  publish();
+}
+document.querySelector("#show-live").addEventListener("click", sendLive);
+document.querySelector("#send-live").addEventListener("click", sendLive);
 document.querySelector("#prev-slide").addEventListener("click", () => step(-1));
 document.querySelector("#next-slide").addEventListener("click", () => step(1));
 document.querySelector("#clear-service").addEventListener("click", () => {
   service = [];
   saveService();
-  loadItem(0, 0);
+  selectItem(0, 0);
 });
 document.querySelector("#add-passage").addEventListener("click", () => addPassage(els.bibleRef.value));
 document.querySelector("#preview-passage").addEventListener("click", () => {
@@ -573,7 +912,51 @@ document.querySelector("#preview-passage").addEventListener("click", () => {
 });
 document.querySelector("#save-song").addEventListener("click", saveSong);
 document.querySelector("#delete-song").addEventListener("click", deleteSong);
-els.songSearch.addEventListener("input", renderSongs);
+if (els.mediaInput) {
+  els.mediaInput.setAttribute("accept", MEDIA_ACCEPT);
+  els.mediaInput.addEventListener("change", async (event) => {
+    await queueMediaFiles(event.target.files);
+    event.target.value = "";
+  });
+}
+if (els.mediaDrop) {
+  els.mediaDrop.addEventListener("click", () => els.mediaInput?.click());
+  els.mediaDrop.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      els.mediaInput?.click();
+    }
+  });
+  ["dragenter", "dragover"].forEach((type) => {
+    els.mediaDrop.addEventListener(type, (event) => {
+      event.preventDefault();
+      els.mediaDrop.classList.add("is-drag");
+    });
+  });
+  ["dragleave", "drop"].forEach((type) => {
+    els.mediaDrop.addEventListener(type, (event) => {
+      event.preventDefault();
+      els.mediaDrop.classList.remove("is-drag");
+    });
+  });
+  els.mediaDrop.addEventListener("drop", (event) => {
+    queueMediaFiles(event.dataTransfer?.files);
+  });
+}
+els.addMedia?.addEventListener("click", addMediaToService);
+document.addEventListener("paste", (event) => {
+  if (document.querySelector("#tab-media")?.hidden) {
+    return;
+  }
+  const files = [...(event.clipboardData?.files || [])];
+  if (!files.length) {
+    return;
+  }
+  event.preventDefault();
+  queueMediaFiles(files);
+});
+els.songSearch.addEventListener("input", () => renderSongTab("songs"));
+els.hymnSearch.addEventListener("input", () => renderSongTab("hymns"));
 els.bibleRef.addEventListener("input", renderBooks);
 els.bibleRef.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -584,6 +967,9 @@ els.bibleRef.addEventListener("keydown", (event) => {
 
 document.querySelectorAll(".tabs button").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
+});
+document.querySelectorAll(".flow-nav button").forEach((button) => {
+  button.addEventListener("click", () => showFlow(button.dataset.flow));
 });
 
 sync.onMessage((message) => {

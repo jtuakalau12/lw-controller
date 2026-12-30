@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   foldSearchText,
+  isTonganHymn,
   mergeSongs,
   songSearchRank,
   SONGS_SCHEMA,
@@ -86,6 +87,48 @@ for (const title of ["Amazing Grace", "AMAZING GRACE", "NOTHING BUT THE BLOOD OF
 }
 
 const hydrated = mergeSongs(songs, []);
+const tonganHymns = hydrated.filter(isTonganHymn);
+const songTab = hydrated.filter((song) => !isTonganHymn(song));
+if (tonganHymns.length + songTab.length !== hydrated.length) {
+  fail("Tongan hymn split does not cover every song");
+}
+for (const song of hydrated.filter((item) => item.folder === "HIMI")) {
+  if (!isTonganHymn(song)) {
+    fail(`${song.title} in HIMI is missing from the Tongan hymns tab`);
+  }
+}
+for (const song of hydrated.filter((item) => item.folder === "Hymns")) {
+  if (isTonganHymn(song)) {
+    fail(`${song.title} English hymn should stay in Songs`);
+  }
+}
+for (const title of ["HIMI 360", "HIMI 563 - KO E VAI KOLOA"]) {
+  const song = hydrated.find((item) => item.title === title);
+  if (!song) {
+    fail(`missing Tongan hymn ${title}`);
+  } else if (!isTonganHymn(song)) {
+    fail(`${title} should be in the Tongan hymns tab`);
+  }
+}
+if (tonganHymns.length !== 2) {
+  fail(`expected 2 Himi-titled hymns, got ${tonganHymns.length}`);
+}
+for (const title of [
+  "ABOVE ALL",
+  "Amazing Grace",
+  "O BE CAREFUL LITTLE EYES",
+  "TA'ATA'A PE 'O SISU",
+  "FAKAFETA'I SISU",
+  "'EIKI KE MAU TAHA",
+]) {
+  const song = hydrated.find((item) => item.title === title);
+  if (!song) {
+    fail(`missing song ${title}`);
+  } else if (isTonganHymn(song)) {
+    fail(`${title} should stay in Songs`);
+  }
+}
+
 const searches = [
   ["ABOVE ALL", 1, "ABOVE ALL"],
   ["crucified laid behind", 3, "ABOVE ALL"],
@@ -117,6 +160,8 @@ for (const [needle, rank, titlePrefix] of searches) {
 }
 
 console.log(`songs ${songs.length}`);
+console.log(`tongan hymns tab ${tonganHymns.length}`);
+console.log(`songs tab ${songTab.length}`);
 console.log("folders", Object.fromEntries([...folders].sort((a, b) => a[0].localeCompare(b[0]))));
 if (errors.length) {
   console.error(errors.join("\n"));

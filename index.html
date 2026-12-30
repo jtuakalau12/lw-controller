@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta
       name="description"
-      content="Living Water Church live song and Bible presentation operator."
+      content="Living Water Church live song, Bible, and image presentation operator."
     >
     <title>Living Water Presentation</title>
     <meta property="og:title" content="Living Water Church">
@@ -19,13 +19,13 @@
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="js/operator.js"></script>
   </head>
-  <body>
+  <body data-flow="library">
     <header class="app-header">
       <div class="brand">
         <img src="assets/logo.webp" alt="Living Water Church">
         <div>
           <h1>Living Water Presentation</h1>
-          <p class="tagline">Songs and Tohi Tapu for the live screen</p>
+          <p class="tagline">Songs → Service order → Live show</p>
           <p class="muted" id="phone-status">Connecting phones…</p>
         </div>
       </div>
@@ -36,44 +36,32 @@
       </div>
     </header>
 
+    <nav class="flow-nav" aria-label="Controller steps">
+      <button class="is-active" data-flow="library" type="button">
+        <span class="flow-step">1</span> Songs
+      </button>
+      <button data-flow="service" type="button">
+        <span class="flow-step">2</span> Order
+        <span class="flow-count" id="order-count" hidden></span>
+      </button>
+      <button data-flow="stage" type="button">
+        <span class="flow-step">3</span> Live
+      </button>
+    </nav>
+
     <main class="layout">
-      <section class="panel panel-service">
-        <div class="panel-head">
-          <h2>Service order</h2>
-          <button class="btn ghost" id="clear-service" type="button">Clear</button>
-        </div>
-        <div class="panel-body">
-          <ol class="list" id="service-list"></ol>
-          <p class="help">Add a song or passage from the library. Lyrics for the selected song appear in the stage. Arrow keys move through the live slides.</p>
-        </div>
-      </section>
-
-      <section class="panel stage">
-        <div class="stage-live">
-          <p class="muted" id="live-label">Projector is showing the logo</p>
-          <div class="preview" id="preview"></div>
-        </div>
-        <div class="stage-lyrics">
-          <p class="muted" id="lyrics-label">Song lyrics</p>
-          <ol class="lyrics-list" id="lyrics-list"></ol>
-        </div>
-        <div class="stage-next">
-          <p class="muted">Next slide</p>
-          <div class="next-preview" id="next-preview"></div>
-        </div>
-        <div class="controls">
-          <button class="btn" id="prev-slide" type="button">Previous</button>
-          <button class="btn primary" id="next-slide" type="button">Next</button>
-          <button class="btn" id="show-live" type="button">Show live</button>
-          <button class="btn" id="show-black" type="button">Black</button>
-        </div>
-        <p class="help shortcut-help">Keys: Space or Right = next, Left = previous, B = blank, L = logo, K = black.</p>
-      </section>
-
       <section class="panel panel-library">
+        <div class="panel-head">
+          <div>
+            <p class="flow-kicker">1 · Pick</p>
+            <h2>Songs</h2>
+          </div>
+        </div>
         <div class="tabs" role="tablist">
           <button class="is-active" data-tab="songs" type="button">Songs</button>
+          <button data-tab="hymns" type="button">Tongan hymns</button>
           <button data-tab="bible" type="button">Bible</button>
+          <button data-tab="media" type="button">Image</button>
           <button data-tab="edit" type="button">Edit song</button>
         </div>
 
@@ -84,6 +72,15 @@
           </label>
           <p class="muted" id="song-count"></p>
           <ul class="list" id="song-list"></ul>
+        </div>
+
+        <div class="panel-body" id="tab-hymns" hidden>
+          <label>
+            Search Tongan hymns
+            <input id="hymn-search" type="search" placeholder="Title, first line, HIMI number, or any lyric">
+          </label>
+          <p class="muted" id="hymn-count"></p>
+          <ul class="list" id="hymn-list"></ul>
         </div>
 
         <div class="panel-body" id="tab-bible" hidden>
@@ -98,6 +95,30 @@
           <p class="status" id="bible-status"></p>
           <ul class="list" id="book-list"></ul>
           <p class="help">Tongan Revised West Version, public domain. Search by English or Tongan book name.</p>
+        </div>
+
+        <div class="panel-body" id="tab-media" hidden>
+          <label>
+            Title
+            <input id="media-title" type="text" placeholder="Welcome slides">
+          </label>
+          <div
+            class="drop-zone"
+            id="media-drop"
+            tabindex="0"
+            role="button"
+            aria-label="Drop or choose image, PowerPoint, or Keynote files"
+          >
+            <input id="media-input" type="file" accept=".png,.jpg,.jpeg,.webp,.pptx,.key,image/png,image/jpeg,image/webp,application/vnd.apple.keynote" multiple>
+            <p>Drop PNG, JPG, WEBP, PowerPoint (.pptx), or Keynote (.key)</p>
+            <p class="muted">or click to choose files</p>
+          </div>
+          <div class="media-thumbs" id="media-thumbs"></div>
+          <div class="header-actions">
+            <button class="btn primary" id="add-media" type="button" disabled>Add to service</button>
+          </div>
+          <p class="status" id="media-status"></p>
+          <p class="help">Pictures show full-screen on the live projector. For a whole PowerPoint or Keynote, export slides as PNG or JPG (PowerPoint: File → Export; Keynote: File → Export To → Images), then drop those images. A .pptx or .key file uses the pictures inside it. Uploads stay in this browser.</p>
         </div>
 
         <div class="panel-body" id="tab-edit" hidden>
@@ -123,6 +144,48 @@
           <p class="status" id="song-status"></p>
           <p class="help">Separate sections with a blank line. A first line such as Verse 1 or Chorus becomes the section label. Saved songs stay in this browser.</p>
         </div>
+      </section>
+
+      <section class="panel panel-service">
+        <div class="panel-head">
+          <div>
+            <p class="flow-kicker">2 · Order</p>
+            <h2>Service order</h2>
+          </div>
+          <div class="panel-head-actions">
+            <button class="btn primary" id="send-live" type="button">Show live</button>
+            <button class="btn ghost" id="clear-service" type="button">Clear</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <ol class="list" id="service-list"></ol>
+          <p class="help">Tap a song, Tongan hymn, Bible passage, or Image to add it here. Reorder, then Show live to send it to the projector.</p>
+        </div>
+      </section>
+
+      <section class="panel stage">
+        <div class="panel-head">
+          <p class="flow-kicker">3 · Live show</p>
+        </div>
+        <div class="stage-live">
+          <p class="muted" id="live-label">Projector is showing the logo</p>
+          <div class="preview" id="preview"></div>
+        </div>
+        <div class="stage-lyrics">
+          <p class="muted" id="lyrics-label">Song lyrics</p>
+          <ol class="lyrics-list" id="lyrics-list"></ol>
+        </div>
+        <div class="stage-next">
+          <p class="muted">Next slide</p>
+          <div class="next-preview" id="next-preview"></div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="prev-slide" type="button">Previous</button>
+          <button class="btn primary" id="next-slide" type="button">Next</button>
+          <button class="btn" id="show-live" type="button">Show live</button>
+          <button class="btn" id="show-black" type="button">Black</button>
+        </div>
+        <p class="help shortcut-help">Keys: Space or Right = next, Left = previous, B = blank, L = logo, K = black.</p>
       </section>
     </main>
   </body>
