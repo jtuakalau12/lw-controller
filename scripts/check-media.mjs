@@ -1,7 +1,9 @@
 import { deflateRawSync } from "node:zlib";
 import {
   isImageFile,
+  isKeynoteFile,
   isPptxFile,
+  keynoteSlideImages,
   mimeFromName,
   pptxSlideImages,
   titleFromFilename,
@@ -110,8 +112,12 @@ assert(isImageFile({ name: "welcome.JPG", type: "" }), "jpg file");
 assert(isImageFile({ name: "a.webp", type: "image/webp" }), "webp file");
 assert(!isImageFile({ name: "notes.pdf", type: "application/pdf" }), "reject pdf");
 assert(isPptxFile({ name: "Sunday.pptx", type: "" }), "pptx name");
+assert(isKeynoteFile({ name: "Sunday.key", type: "" }), "keynote name");
+assert(isKeynoteFile({ name: "deck", type: "application/vnd.apple.keynote" }), "keynote mime");
+assert(!isKeynoteFile({ name: "Sunday.pptx", type: "" }), "pptx is not keynote");
 assert(titleFromFilename("Welcome_slides.PNG") === "Welcome slides", "title from png");
 assert(titleFromFilename("announcements.pptx") === "announcements", "title from pptx");
+assert(titleFromFilename("welcome.key") === "welcome", "title from keynote");
 
 const hello = new TextEncoder().encode("hello zip");
 const unzipped = await unzip(zipEntries([{ name: "ppt/media/image1.png", data: hello }]));
@@ -179,6 +185,37 @@ const skipEmf = await pptxSlideImages(
   ])
 );
 assert(skipEmf.slides.length === 0, "skip emf pictures");
+
+const photoA = new Uint8Array(5000).fill(4);
+const photoB = new Uint8Array(6000).fill(5);
+const keynoteTwo = await keynoteSlideImages(
+  zipEntries([
+    { name: "Index/Document.iwa", data: encode("iwa") },
+    { name: "Data/photo1.png", data: photoA },
+    { name: "Data/photo1-small.png", data: small },
+    { name: "Data/photo2.jpg", data: photoB },
+    { name: "preview-micro.jpg", data: small },
+  ])
+);
+assert(keynoteTwo.slides.length === 2, `keynote expected 2 slides, got ${keynoteTwo.slides.length}`);
+assert(keynoteTwo.slides[0].name === "Slide 1", "keynote slide 1");
+assert(keynoteTwo.slides[1].name === "Slide 2", "keynote slide 2");
+assert(keynoteTwo.slides[0].bytes.length === 5000, "skip -small keynote image");
+
+const keynotePreview = await keynoteSlideImages(
+  zipEntries([
+    { name: "Index/Document.iwa", data: encode("iwa") },
+    { name: "preview.jpg", data: large },
+  ])
+);
+assert(keynotePreview.slides.length === 1, "keynote preview fallback");
+assert(keynotePreview.warning.includes("Export To"), "keynote export note on preview-only");
+
+const keynoteEmpty = await keynoteSlideImages(
+  zipEntries([{ name: "Index/Document.iwa", data: encode("iwa") }])
+);
+assert(keynoteEmpty.slides.length === 0, "text-only keynote has no pictures");
+assert(keynoteEmpty.warning.includes("Export To"), "keynote export note on empty");
 
 function encode(text) {
   return new TextEncoder().encode(text);
