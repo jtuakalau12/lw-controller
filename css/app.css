@@ -661,6 +661,87 @@ textarea {
   line-height: 1.45;
 }
 
+.bible-book-heading {
+  margin: 0 0 0.55rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.bible-picker-label {
+  margin: 0.15rem 0 0.4rem;
+  font-size: 0.82rem;
+}
+
+.bible-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.bible-range label {
+  margin-bottom: 0;
+}
+
+.bible-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.7rem, 1fr));
+  gap: 0.3rem;
+  margin: 0 0 0.85rem;
+  user-select: none;
+}
+
+.bible-verses {
+  touch-action: none;
+}
+
+.bible-chip {
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  border-radius: 10px;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bible-chip.is-in-range {
+  border-color: var(--accent);
+  background: rgba(61, 184, 197, 0.2);
+}
+
+.bible-chip.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 700;
+}
+
+.bible-chip.is-armed {
+  outline: 2px dashed var(--accent-2);
+  outline-offset: 1px;
+}
+
+.bible-testament {
+  color: var(--accent-2);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.15rem 0.1rem;
+  list-style: none;
+}
+
+.book-item small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+.list button.book-item.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 @media (max-height: 920px) {
   .shortcut-help,
   .stage-next {
@@ -678,7 +759,8 @@ textarea {
   .list button,
   .song-item,
   .service-item > button,
-  .lyrics-slide {
+  .lyrics-slide,
+  .bible-chip {
     min-height: 44px;
   }
 
