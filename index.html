@@ -25,7 +25,7 @@
         <img src="assets/logo.webp" alt="Living Water Church">
         <div>
           <h1>Living Water Presentation</h1>
-          <p class="tagline">Songs and Tohi Tapu for the live screen</p>
+          <p class="tagline">Songs, Tongan hymns, and Tohi Tapu for the live screen</p>
           <p class="muted" id="phone-status">Connecting phones…</p>
         </div>
       </div>
@@ -44,7 +44,7 @@
         </div>
         <div class="panel-body">
           <ol class="list" id="service-list"></ol>
-          <p class="help">Add a song or passage from the library. Lyrics for the selected song appear in the stage. Arrow keys move through the live slides.</p>
+          <p class="help">Add a song, Tongan hymn, or passage from the library. Lyrics for the selected item appear in the stage. Arrow keys move through the live slides.</p>
         </div>
       </section>
 
@@ -73,6 +73,7 @@
       <section class="panel panel-library">
         <div class="tabs" role="tablist">
           <button class="is-active" data-tab="songs" type="button">Songs</button>
+          <button data-tab="hymns" type="button">Tongan hymns</button>
           <button data-tab="bible" type="button">Bible</button>
           <button data-tab="edit" type="button">Edit song</button>
         </div>
@@ -84,6 +85,15 @@
           </label>
           <p class="muted" id="song-count"></p>
           <ul class="list" id="song-list"></ul>
+        </div>
+
+        <div class="panel-body" id="tab-hymns" hidden>
+          <label>
+            Search Tongan hymns
+            <input id="hymn-search" type="search" placeholder="Title, first line, HIMI number, or any lyric">
+          </label>
+          <p class="muted" id="hymn-count"></p>
+          <ul class="list" id="hymn-list"></ul>
         </div>
 
         <div class="panel-body" id="tab-bible" hidden>

@@ -1,6 +1,7 @@
 import { passageSlides, searchBooks } from "./bible.js";
 import {
   firstLyricLines,
+  isTonganHymn,
   loadCustomSongs,
   matchingLyricLine,
   mergeSongs,
@@ -21,6 +22,9 @@ const els = {
   songList: document.querySelector("#song-list"),
   songSearch: document.querySelector("#song-search"),
   songCount: document.querySelector("#song-count"),
+  hymnList: document.querySelector("#hymn-list"),
+  hymnSearch: document.querySelector("#hymn-search"),
+  hymnCount: document.querySelector("#hymn-count"),
   bookList: document.querySelector("#book-list"),
   bibleRef: document.querySelector("#bible-ref"),
   bibleStatus: document.querySelector("#bible-status"),
@@ -315,7 +319,9 @@ function renderService() {
     const small = document.createElement("small");
     small.textContent =
       item.type === "song"
-        ? "Song"
+        ? isTonganHymn(songById(item.songId))
+          ? "Himi"
+          : "Song"
         : bible && passageSlides(bible, item.ref)
           ? passageSlides(bible, item.ref).label.english
           : item.ref;
@@ -387,43 +393,72 @@ function addPassage(ref) {
   renderService();
 }
 
+function songsForTab(tab) {
+  return songs.filter((song) =>
+    tab === "hymns" ? isTonganHymn(song) : !isTonganHymn(song)
+  );
+}
+
 function renderSongs() {
-  const needle = els.songSearch.value;
-  els.songList.replaceChildren();
-  const matches = songs
+  renderSongTab("songs");
+  renderSongTab("hymns");
+}
+
+function renderSongTab(tab) {
+  const isHymns = tab === "hymns";
+  const input = isHymns ? els.hymnSearch : els.songSearch;
+  const list = isHymns ? els.hymnList : els.songList;
+  const count = isHymns ? els.hymnCount : els.songCount;
+  if (!input || !list) {
+    return;
+  }
+  const needle = input.value;
+  const pool = songsForTab(tab);
+  const matches = pool
     .map((song) => ({ song, rank: songSearchRank(song, needle) }))
     .filter((item) => !foldSearchNeedle(needle) || item.rank > 0)
     .sort(
       (a, b) => a.rank - b.rank || a.song.title.localeCompare(b.song.title)
     );
-  if (els.songCount) {
-    els.songCount.textContent = foldSearchNeedle(needle)
-      ? `${matches.length} matching songs`
-      : `${songs.length} songs`;
+  list.replaceChildren();
+  if (count) {
+    if (foldSearchNeedle(needle)) {
+      const noun = isHymns
+        ? matches.length === 1
+          ? "hymn"
+          : "hymns"
+        : matches.length === 1
+          ? "song"
+          : "songs";
+      count.textContent = `${matches.length} matching ${noun}`;
+    } else {
+      count.textContent = isHymns
+        ? `${pool.length} Tongan hymns`
+        : `${pool.length} songs`;
+    }
   }
-  matches
-    .forEach(({ song }) => {
-      const li = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "song-item";
-      button.textContent = song.title;
-      const small = document.createElement("small");
-      small.textContent = songLibraryLabel(song);
-      const preview = document.createElement("span");
-      preview.className = "lyric-preview";
-      const hit = matchingLyricLine(song, needle);
-      const firstLines = firstLyricLines(song);
-      preview.textContent = hit || firstLines.join(" · ");
-      button.append(small);
-      if (hit || firstLines.length) {
-        button.append(preview);
-      }
-      button.addEventListener("click", () => addSong(song.id));
-      button.addEventListener("dblclick", () => fillEditor(song));
-      li.append(button);
-      els.songList.append(li);
-    });
+  matches.forEach(({ song }) => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "song-item";
+    button.textContent = song.title;
+    const small = document.createElement("small");
+    small.textContent = songLibraryLabel(song);
+    const preview = document.createElement("span");
+    preview.className = "lyric-preview";
+    const hit = matchingLyricLine(song, needle);
+    const firstLines = firstLyricLines(song);
+    preview.textContent = hit || firstLines.join(" · ");
+    button.append(small);
+    if (hit || firstLines.length) {
+      button.append(preview);
+    }
+    button.addEventListener("click", () => addSong(song.id));
+    button.addEventListener("dblclick", () => fillEditor(song));
+    li.append(button);
+    list.append(li);
+  });
 }
 
 function renderBooks() {
@@ -447,6 +482,15 @@ function foldSearchNeedle(needle) {
 }
 
 function songLibraryLabel(song) {
+  if (isTonganHymn(song)) {
+    if (song.folder === "HIMI") {
+      return "HIMI · Tongan hymn";
+    }
+    if (song.folder) {
+      return `${song.folder} · Tongan hymn`;
+    }
+    return song.builtin ? "Tongan hymn · Built-in" : "Tongan hymn · Custom";
+  }
   if (song.folder === "Hymns") {
     return "Hymns · Built-in";
   }
@@ -516,6 +560,7 @@ function showTab(name) {
     button.classList.toggle("is-active", button.dataset.tab === name);
   });
   document.querySelector("#tab-songs").hidden = name !== "songs";
+  document.querySelector("#tab-hymns").hidden = name !== "hymns";
   document.querySelector("#tab-bible").hidden = name !== "bible";
   document.querySelector("#tab-edit").hidden = name !== "edit";
 }
@@ -573,7 +618,8 @@ document.querySelector("#preview-passage").addEventListener("click", () => {
 });
 document.querySelector("#save-song").addEventListener("click", saveSong);
 document.querySelector("#delete-song").addEventListener("click", deleteSong);
-els.songSearch.addEventListener("input", renderSongs);
+els.songSearch.addEventListener("input", () => renderSongTab("songs"));
+els.hymnSearch.addEventListener("input", () => renderSongTab("hymns"));
 els.bibleRef.addEventListener("input", renderBooks);
 els.bibleRef.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
