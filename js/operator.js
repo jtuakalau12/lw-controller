@@ -45,6 +45,7 @@ const els = {
   mediaThumbs: document.querySelector("#media-thumbs"),
   mediaStatus: document.querySelector("#media-status"),
   addMedia: document.querySelector("#add-media"),
+  orderCount: document.querySelector("#order-count"),
 };
 
 let bible = null;
@@ -180,9 +181,7 @@ function renderLyricsList() {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `lyrics-slide${
-      mode === "live" && index === currentSlide ? " is-active" : ""
-    }`;
+    button.className = `lyrics-slide${index === currentSlide ? " is-active" : ""}`;
     const kicker = document.createElement("small");
     kicker.textContent = slide.image
       ? slide.kicker || "Image"
@@ -207,13 +206,17 @@ function renderLyricsList() {
     }
     button.addEventListener("click", () => {
       currentSlide = index;
+      if (!liveSlides.length) {
+        return;
+      }
       mode = "live";
+      showFlow("stage");
       renderService();
       publish();
     });
     li.append(button);
     els.lyricsList.append(li);
-    if (mode === "live" && index === currentSlide) {
+    if (index === currentSlide) {
       queueMicrotask(() => {
         button.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
@@ -245,14 +248,18 @@ function publish() {
       : "End of service order";
     els.nextPreview.append(p);
   }
-  els.liveLabel.textContent =
-    mode === "live"
-      ? `Live: ${itemLabel(service[currentItem] || {})} · slide ${currentSlide + 1} of ${liveSlides.length}`
-      : mode === "logo"
-        ? "Projector is showing the logo"
-        : mode === "black"
-          ? "Projector is black"
-          : "Projector is blank";
+  const selected = service[currentItem];
+  if (mode === "live") {
+    els.liveLabel.textContent = `Live: ${itemLabel(selected || {})} · slide ${currentSlide + 1} of ${liveSlides.length}`;
+  } else if (selected && liveSlides.length) {
+    els.liveLabel.textContent = `Ready: ${itemLabel(selected)} · Show live to send to the projector`;
+  } else if (mode === "logo") {
+    els.liveLabel.textContent = "Projector is showing the logo";
+  } else if (mode === "black") {
+    els.liveLabel.textContent = "Projector is black";
+  } else {
+    els.liveLabel.textContent = "Projector is blank";
+  }
 }
 
 function renderPreview(target, state, large) {
@@ -305,37 +312,76 @@ function setMode(nextMode) {
   publish();
 }
 
-function loadItem(index, slideIndex = 0) {
+function preferredSlideIndex(slides, slideIndex) {
+  if (
+    slideIndex === 0 &&
+    slides[0] &&
+    !(slides[0].lines || []).some((line) => String(line).trim())
+  ) {
+    return firstLyricIndex(slides);
+  }
+  return slideIndex;
+}
+
+function selectItem(index, slideIndex = 0) {
   if (!service.length) {
     liveSlides = [];
     currentItem = 0;
     currentSlide = 0;
-    setMode("logo");
+    if (mode === "live") {
+      mode = "logo";
+    }
     renderService();
+    publish();
     return;
   }
   currentItem = Math.min(Math.max(index, 0), service.length - 1);
   liveSlides = slidesForItem(service[currentItem]);
-  const preferred =
-    slideIndex === 0 && liveSlides[0] && !(liveSlides[0].lines || []).some((line) => String(line).trim())
-      ? firstLyricIndex(liveSlides)
-      : slideIndex;
+  const preferred = preferredSlideIndex(liveSlides, slideIndex);
   currentSlide = Math.min(Math.max(preferred, 0), Math.max(liveSlides.length - 1, 0));
-  mode = liveSlides.length ? "live" : "logo";
+  if (mode === "live" && !liveSlides.length) {
+    mode = "logo";
+  }
   renderService();
   publish();
+}
+
+function goLive(index = currentItem, slideIndex) {
+  const nextSlide =
+    typeof slideIndex === "number"
+      ? slideIndex
+      : currentItem === index
+        ? currentSlide
+        : 0;
+  selectItem(index, nextSlide);
+  if (!liveSlides.length) {
+    mode = "logo";
+    publish();
+    return;
+  }
+  mode = "live";
+  showFlow("stage");
+  renderService();
+  publish();
+}
+
+function loadItem(index, slideIndex = 0) {
+  goLive(index, slideIndex);
 }
 
 function step(direction) {
   if (mode !== "live") {
     if (!liveSlides.length) {
-      loadItem(currentItem, 0);
+      goLive(currentItem, 0);
       return;
     }
     if (direction >= 0) {
       currentSlide = firstLyricIndex(liveSlides);
     }
-    setMode("live");
+    mode = "live";
+    showFlow("stage");
+    renderService();
+    publish();
     return;
   }
   const next = currentSlide + direction;
@@ -353,16 +399,36 @@ function step(direction) {
 
 function renderService() {
   els.serviceList.replaceChildren();
+  if (els.orderCount) {
+    els.orderCount.textContent = service.length ? String(service.length) : "";
+    els.orderCount.hidden = !service.length;
+  }
+  if (!service.length) {
+    const empty = document.createElement("li");
+    empty.className = "muted";
+    empty.textContent =
+      "Service order is empty. Pick songs, Tongan hymns, a Bible passage, or an image.";
+    els.serviceList.append(empty);
+    return;
+  }
   service.forEach((item, index) => {
     const li = document.createElement("li");
-    li.className = `service-item${index === currentItem ? " is-active" : ""}`;
+    const selected = index === currentItem;
+    const live = mode === "live" && selected;
+    li.className = `service-item${selected ? " is-active" : ""}${live ? " is-live" : ""}`;
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = itemLabel(item);
     const small = document.createElement("small");
     small.textContent = itemKindLabel(item);
     button.append(small);
-    button.addEventListener("click", () => loadItem(index, 0));
+    button.addEventListener("click", () => {
+      if (mode === "live") {
+        goLive(index, 0);
+      } else {
+        selectItem(index, 0);
+      }
+    });
     const actions = document.createElement("div");
     actions.className = "row-actions";
     actions.append(
@@ -406,15 +472,29 @@ function moveItem(index, direction) {
 }
 
 function removeItem(index) {
+  const removingCurrent = index === currentItem;
   service = service.filter((_, itemIndex) => itemIndex !== index);
   saveService();
-  loadItem(Math.min(currentItem, Math.max(service.length - 1, 0)), 0);
+  const nextIndex = Math.min(currentItem, Math.max(service.length - 1, 0));
+  if (mode === "live" && (removingCurrent || service.length)) {
+    if (service.length) {
+      goLive(nextIndex, 0);
+    } else {
+      selectItem(0, 0);
+    }
+    return;
+  }
+  selectItem(nextIndex, 0);
 }
 
 function addSong(songId) {
   service.push({ id: `item-${Date.now()}`, type: "song", songId });
   saveService();
-  renderService();
+  if (mode === "live") {
+    renderService();
+    return;
+  }
+  selectItem(service.length - 1, 0);
 }
 
 function itemKindLabel(item) {
@@ -439,7 +519,11 @@ function addPassage(ref) {
   els.bibleStatus.textContent = `${passage.label.tongan} · ${passage.slides.length} slides`;
   service.push({ id: `item-${Date.now()}`, type: "bible", ref: passage.label.english });
   saveService();
-  renderService();
+  if (mode === "live") {
+    renderService();
+    return;
+  }
+  selectItem(service.length - 1, 0);
 }
 
 function renderPendingMedia() {
@@ -635,6 +719,7 @@ function fillEditor(song) {
   els.songStatus.textContent = song.builtin
     ? "Built-in songs can be copied into a new custom song."
     : "Editing a custom song.";
+  showFlow("library");
   showTab("edit");
 }
 
@@ -677,7 +762,7 @@ function deleteSong() {
   els.songBody.value = "";
   els.songStatus.textContent = "Custom song deleted.";
   renderSongs();
-  loadItem(0, 0);
+  selectItem(0, 0);
 }
 
 function showTab(name) {
@@ -689,6 +774,20 @@ function showTab(name) {
   document.querySelector("#tab-bible").hidden = name !== "bible";
   document.querySelector("#tab-media").hidden = name !== "media";
   document.querySelector("#tab-edit").hidden = name !== "edit";
+}
+
+function showFlow(name) {
+  const flow = name === "service" || name === "stage" ? name : "library";
+  document.body.dataset.flow = flow;
+  document.querySelectorAll(".flow-nav button").forEach((button) => {
+    const active = button.dataset.flow === flow;
+    button.classList.toggle("is-active", active);
+    if (active) {
+      button.setAttribute("aria-current", "step");
+    } else {
+      button.removeAttribute("aria-current");
+    }
+  });
 }
 
 async function start() {
@@ -722,19 +821,24 @@ document.querySelector("#open-projector").addEventListener("click", () => {
 document.querySelector("#show-logo").addEventListener("click", () => setMode("logo"));
 document.querySelector("#show-blank").addEventListener("click", () => setMode("blank"));
 document.querySelector("#show-black").addEventListener("click", () => setMode("black"));
-document.querySelector("#show-live").addEventListener("click", () => {
+function sendLive() {
   if (!liveSlides.length) {
-    loadItem(currentItem, currentSlide);
-  } else {
-    setMode("live");
+    goLive(currentItem, 0);
+    return;
   }
-});
+  mode = "live";
+  showFlow("stage");
+  renderService();
+  publish();
+}
+document.querySelector("#show-live").addEventListener("click", sendLive);
+document.querySelector("#send-live").addEventListener("click", sendLive);
 document.querySelector("#prev-slide").addEventListener("click", () => step(-1));
 document.querySelector("#next-slide").addEventListener("click", () => step(1));
 document.querySelector("#clear-service").addEventListener("click", () => {
   service = [];
   saveService();
-  loadItem(0, 0);
+  selectItem(0, 0);
 });
 document.querySelector("#add-passage").addEventListener("click", () => addPassage(els.bibleRef.value));
 document.querySelector("#preview-passage").addEventListener("click", () => {
@@ -800,6 +904,9 @@ els.bibleRef.addEventListener("keydown", (event) => {
 
 document.querySelectorAll(".tabs button").forEach((button) => {
   button.addEventListener("click", () => showTab(button.dataset.tab));
+});
+document.querySelectorAll(".flow-nav button").forEach((button) => {
+  button.addEventListener("click", () => showFlow(button.dataset.flow));
 });
 
 sync.onMessage((message) => {

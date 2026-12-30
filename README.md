@@ -26,10 +26,12 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 
 ## Use in a service
 
-1. Add songs, Tongan hymns, a Bible reference, or an image to the service order.
-2. Click an item. Lyrics or pictures for that item appear in the operator slide list; the live preview shows the first slide.
-3. Use **Next** / **Previous** or the arrow keys. Tap a lyric row to jump to that slide.
-4. Use **Logo**, **Blank**, or **Black** between items.
+The operator reads left to right: **Songs → Service order → Live show**. On a phone, those are the three steps at the top.
+
+1. **Songs** — search and tap a song or Tongan hymn to add it. Bible and **Image** are in the same column.
+2. **Service order** — reorder with ↑ ↓, remove with ✕. Tap an item to load its slides without sending them yet.
+3. **Live show** — press **Show live** or **Next** (or tap a slide row) to send the current slide to the projector. Click **Open projector** for `present.html`.
+4. Use **Logo**, **Blank**, or **Black** between items. Arrow keys still work on a laptop.
 
 **Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. A `.pptx` upload uses the picture on each slide (or the first picture if the slides are text-only).
 
