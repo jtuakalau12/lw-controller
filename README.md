@@ -1,4 +1,4 @@
-# Living Water Presentation
+# Worship
 
 Live song and Bible presentation app for Living Water Church.
 
