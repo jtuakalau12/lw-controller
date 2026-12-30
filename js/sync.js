@@ -12,6 +12,7 @@ export const IDLE_STATE = {
   title: "Welcome",
   lines: [],
   footer: "",
+  image: "",
   slideIndex: 0,
   slideCount: 0,
 };
@@ -86,7 +87,11 @@ export function createSync(role) {
       const ts = Date.now();
       lastTs = ts;
       const message = { type: "state", state, ts };
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      } catch {
+        /* quota: still send live over the channel */
+      }
       channel?.postMessage(message);
       mqtt.publish(JSON.stringify(message), { retain: true });
     },
