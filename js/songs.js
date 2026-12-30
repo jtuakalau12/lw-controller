@@ -162,21 +162,12 @@ export function isHymnRecord(song) {
   return song?.folder === "Hymns" || HYMN_IDS.has(song?.id);
 }
 
+export function isHimiTitle(title) {
+  return /^(himi)\b/.test(foldSearchText(title));
+}
+
 export function isTonganHymn(song) {
-  if (!song) {
-    return false;
-  }
-  const folder = normalizeFolder(song.folder);
-  if (folder === "HIMI") {
-    return true;
-  }
-  if (folder === "Hymns" || HYMN_IDS.has(song.id)) {
-    return false;
-  }
-  if (song.language === "to") {
-    return !ENGLISH_TITLE_EXCEPTIONS.has(foldSearchText(song.title));
-  }
-  return looksLikeTonganTitle(song.title);
+  return Boolean(song && isHimiTitle(song.title));
 }
 
 export function buildSongsFile(existingSongs, catalog) {
