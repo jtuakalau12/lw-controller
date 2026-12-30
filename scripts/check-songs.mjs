@@ -102,7 +102,7 @@ for (const song of hydrated.filter((item) => item.folder === "Hymns")) {
     fail(`${song.title} English hymn should stay in Songs`);
   }
 }
-for (const title of ["HIMI 360", "HIMI 563 - KO E VAI KOLOA", "TA'ATA'A PE 'O SISU", "FAKAFETA'I SISU"]) {
+for (const title of ["HIMI 360", "HIMI 563 - KO E VAI KOLOA"]) {
   const song = hydrated.find((item) => item.title === title);
   if (!song) {
     fail(`missing Tongan hymn ${title}`);
@@ -110,7 +110,17 @@ for (const title of ["HIMI 360", "HIMI 563 - KO E VAI KOLOA", "TA'ATA'A PE 'O SI
     fail(`${title} should be in the Tongan hymns tab`);
   }
 }
-for (const title of ["ABOVE ALL", "Amazing Grace", "O BE CAREFUL LITTLE EYES"]) {
+if (tonganHymns.length !== 2) {
+  fail(`expected 2 Himi-titled hymns, got ${tonganHymns.length}`);
+}
+for (const title of [
+  "ABOVE ALL",
+  "Amazing Grace",
+  "O BE CAREFUL LITTLE EYES",
+  "TA'ATA'A PE 'O SISU",
+  "FAKAFETA'I SISU",
+  "'EIKI KE MAU TAHA",
+]) {
   const song = hydrated.find((item) => item.title === title);
   if (!song) {
     fail(`missing song ${title}`);
