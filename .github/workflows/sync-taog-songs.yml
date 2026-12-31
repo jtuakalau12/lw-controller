@@ -64,7 +64,7 @@ jobs:
           cat > /tmp/pr-body.md <<'EOF'
           This pull request was opened by the **Sync TAOG songs** workflow.
 
-          It refreshes `data/songs.json` from the public TAOG catalog in [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`), then runs `node scripts/check-songs.mjs`. Hymns are kept; TAOG songs stay `{ id, title, folder, firstLine, slides }`.
+          It refreshes `data/songs.json` from the public TAOG catalog in [lw-data](https://github.com/jtuakalau12/lw-data) (`songs/lyrics.json`), then runs `node scripts/check-songs.mjs`. Hymns are kept; TAOG songs stay `{ id, title, folder, firstLine, slides }`.
 
           **This workflow does not push catalog changes to `main`.** Merge this PR when you want the live operator (https://jtuakalau12.github.io/lw-controller/) to pick up the new songs.
 

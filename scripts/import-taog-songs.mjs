@@ -6,8 +6,8 @@ import { buildSongsFile } from "../js/songs.js";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SONGS_PATH = join(ROOT, "data", "songs.json");
 const CATALOG_URLS = [
-  "https://jtuakalau12.github.io/taogint-song-lyrics/songs/lyrics.json",
-  "https://raw.githubusercontent.com/jtuakalau12/taogint-song-lyrics/main/songs/lyrics.json",
+  "https://jtuakalau12.github.io/lw-data/songs/lyrics.json",
+  "https://raw.githubusercontent.com/jtuakalau12/lw-data/main/songs/lyrics.json",
 ];
 
 async function loadCatalog() {

@@ -37,7 +37,7 @@ The operator reads left to right: **Songs → Service order → Live show**. On 
 
 Bible books are listed as **English / Tongan**, for example `John / Sione`. Search still accepts either name: `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`. Pick a book, then a chapter, then verses. Tap one verse, or select a range in one action: drag across verse numbers, hold a verse then tap the last one, Shift-click, Ctrl/Cmd-click to extend, or use the From–To fields. A range such as John 3:16-18 is one service item; the projector still shows each verse as its own slide.
 
-**Songs** is the Living Water TAOG catalog from [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`), plus the three English public-domain hymns and Tongan songs whose titles are not `Himi` / `HIMI …`. **Tongan hymns** lists only titles that start with Himi or HIMI (for example HIMI 360). Search either tab by title, first line, HIMI number, or any lyric. Every built-in song is `{ id, title, folder, firstLine, slides }`. Slides are the projector pages. Custom songs saved in the editor stay in that browser.
+**Songs** is the Living Water TAOG catalog from [lw-data](https://github.com/jtuakalau12/lw-data) (`songs/lyrics.json`), plus the three English public-domain hymns and Tongan songs whose titles are not `Himi` / `HIMI …`. **Tongan hymns** lists only titles that start with Himi or HIMI (for example HIMI 360). Search either tab by title, first line, HIMI number, or any lyric. Every built-in song is `{ id, title, folder, firstLine, slides }`. Slides are the projector pages. Custom songs saved in the editor stay in that browser.
 
 ## Keep the catalog in sync
 
@@ -57,10 +57,10 @@ The same workflow runs daily at **16:00 UTC** (2:00 AM Australia/Brisbane; Brisb
 
 ### Optional: instant sync from song-lyrics
 
-Daily and manual runs are enough. To refresh as soon as `songs/lyrics.json` is pushed in [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics), add a small workflow there that calls `workflow_dispatch` on this repo.
+Daily and manual runs are enough. To refresh as soon as `songs/lyrics.json` is pushed in [lw-data](https://github.com/jtuakalau12/lw-data), add a small workflow there that calls `workflow_dispatch` on this repo.
 
 1. Create a fine-grained personal access token with **Actions: Read and write** (`actions:write`) on `jtuakalau12/lw-controller` only. Do not paste that token into chat.
-2. In **taogint-song-lyrics** → Settings → Secrets and variables → Actions, create a secret named `LWCHURCH_SYNC_TOKEN` and store the token there.
+2. In **lw-data** → Settings → Secrets and variables → Actions, create a secret named `LWCHURCH_SYNC_TOKEN` and store the token there.
 3. Add `.github/workflows/trigger-lwchurch-sync.yml` in song-lyrics (companion PR, or the example below). Without the secret, that workflow skips and this repo still syncs on the daily schedule.
 
 ```yaml

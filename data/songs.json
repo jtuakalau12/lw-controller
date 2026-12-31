@@ -1,7 +1,7 @@
 {
   "schema": "lwchurch.songs.v1",
   "note": "Public-domain hymns plus the Living Water TAOG catalog. Custom songs saved in the operator stay in that browser.",
-  "source": "https://github.com/jtuakalau12/taogint-song-lyrics/blob/main/songs/lyrics.json",
+  "source": "https://github.com/jtuakalau12/lw-data/blob/main/songs/lyrics.json",
   "songs": [
     {
       "id": "amazing-grace",

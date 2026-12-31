@@ -112,7 +112,7 @@ const TITLE_CANON = {
 
 export const SONGS_SCHEMA = "lwchurch.songs.v1";
 export const SONGS_SOURCE =
-  "https://github.com/jtuakalau12/taogint-song-lyrics/blob/main/songs/lyrics.json";
+  "https://github.com/jtuakalau12/lw-data/blob/main/songs/lyrics.json";
 
 export function sectionsFromSlides(slides) {
   return (slides || []).map((slide) => ({
