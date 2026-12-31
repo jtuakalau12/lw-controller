@@ -9,6 +9,8 @@ The operator screen builds the service order and advances slides. The projector 
 - Operator: https://jtuakalau12.github.io/lw-controller/
 - Projector / phones: https://jtuakalau12.github.io/lw-controller/present.html
 
+GitHub Pages follows the repo name. After the rename from `lwchurch` to `lw-controller`, `https://jtuakalau12.github.io/lwchurch/` is a 404. Use the URLs above.
+
 The operator screen publishes each slide to a live channel. Phones that open `present.html` subscribe to that channel and show the same lyrics or Bible verse. A projector window on the operator computer still follows through this browser as well.
 
 ## Open locally
