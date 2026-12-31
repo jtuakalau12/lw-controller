@@ -6,8 +6,8 @@ The operator screen builds the service order and advances slides. The projector 
 
 ## Live
 
-- Operator: https://jtuakalau12.github.io/lwchurch/
-- Projector / phones: https://jtuakalau12.github.io/lwchurch/present.html
+- Operator: https://jtuakalau12.github.io/lw-controller/
+- Projector / phones: https://jtuakalau12.github.io/lw-controller/present.html
 
 The operator screen publishes each slide to a live channel. Phones that open `present.html` subscribe to that channel and show the same lyrics or Bible verse. A projector window on the operator computer still follows through this browser as well.
 
@@ -59,12 +59,12 @@ The same workflow runs daily at **16:00 UTC** (2:00 AM Australia/Brisbane; Brisb
 
 Daily and manual runs are enough. To refresh as soon as `songs/lyrics.json` is pushed in [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics), add a small workflow there that calls `workflow_dispatch` on this repo.
 
-1. Create a fine-grained personal access token with **Actions: Read and write** (`actions:write`) on `jtuakalau12/lwchurch` only. Do not paste that token into chat.
+1. Create a fine-grained personal access token with **Actions: Read and write** (`actions:write`) on `jtuakalau12/lw-controller` only. Do not paste that token into chat.
 2. In **taogint-song-lyrics** → Settings → Secrets and variables → Actions, create a secret named `LWCHURCH_SYNC_TOKEN` and store the token there.
 3. Add `.github/workflows/trigger-lwchurch-sync.yml` in song-lyrics (companion PR, or the example below). Without the secret, that workflow skips and this repo still syncs on the daily schedule.
 
 ```yaml
-name: Trigger lwchurch song sync
+name: Trigger lw-controller song sync
 
 on:
   push:
@@ -77,7 +77,7 @@ jobs:
   trigger:
     runs-on: ubuntu-latest
     steps:
-      - name: Dispatch Sync TAOG songs on lwchurch
+      - name: Dispatch Sync TAOG songs on lw-controller
         env:
           GH_TOKEN: ${{ secrets.LWCHURCH_SYNC_TOKEN }}
         run: |
@@ -86,7 +86,7 @@ jobs:
             echo "LWCHURCH_SYNC_TOKEN is not set; skipping instant sync."
             exit 0
           fi
-          gh workflow run sync-taog-songs.yml --repo jtuakalau12/lwchurch
+          gh workflow run sync-taog-songs.yml --repo jtuakalau12/lw-controller
 ```
 
 ### Local

@@ -66,7 +66,7 @@ jobs:
 
           It refreshes `data/songs.json` from the public TAOG catalog in [taogint-song-lyrics](https://github.com/jtuakalau12/taogint-song-lyrics) (`songs/lyrics.json`), then runs `node scripts/check-songs.mjs`. Hymns are kept; TAOG songs stay `{ id, title, folder, firstLine, slides }`.
 
-          **This workflow does not push catalog changes to `main`.** Merge this PR when you want the live operator (https://jtuakalau12.github.io/lwchurch/) to pick up the new songs.
+          **This workflow does not push catalog changes to `main`.** Merge this PR when you want the live operator (https://jtuakalau12.github.io/lw-controller/) to pick up the new songs.
 
           ### Run it yourself
 
