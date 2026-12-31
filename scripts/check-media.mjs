@@ -128,6 +128,22 @@ const deflated = await unzip(
 );
 assert(TEXT_EQ(deflated.get("ppt/media/image1.png"), hello), "unzip deflate");
 
+const bulky = new Uint8Array(40000).fill(9);
+const filtered = await unzip(
+  zipEntries(
+    [
+      { name: "Index/Document.iwa", data: bulky },
+      { name: "Data/photo1.png", data: hello },
+      { name: "ppt/theme/theme1.xml", data: encode("<theme/>") },
+    ],
+    { deflate: true }
+  ),
+  { include: (name) => /^data\//i.test(name) || /^ppt\/media\//i.test(name) }
+);
+assert(!filtered.has("Index/Document.iwa"), "unzip skips non-image zip entries");
+assert(!filtered.has("ppt/theme/theme1.xml"), "unzip skips theme xml");
+assert(TEXT_EQ(filtered.get("Data/photo1.png"), hello), "unzip keeps image zip entries");
+
 const small = new Uint8Array(80).fill(1);
 const large = new Uint8Array(240).fill(2);
 const twoSlides = await pptxSlideImages(

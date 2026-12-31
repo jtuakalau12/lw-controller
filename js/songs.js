@@ -303,6 +303,77 @@ export function matchingLyricLine(song, needle) {
   return "";
 }
 
+export function buildSongIndex(songs) {
+  return (songs || []).map((song) => {
+    const lines = allLyricLines(song).map((line) => ({
+      raw: line,
+      fold: foldSearchText(line),
+    }));
+    return {
+      song,
+      title: foldSearchText(song.title),
+      firstLine: foldSearchText(song.firstLine || lines[0]?.raw || ""),
+      lyrics: foldSearchText(lines.map((line) => line.raw).join(" ")),
+      lines,
+    };
+  });
+}
+
+export function indexedSearchRank(entry, needle) {
+  const query = typeof needle === "string" ? foldSearchText(needle) : String(needle || "");
+  if (!query) {
+    return 0;
+  }
+  if (entry.title.includes(query)) {
+    return 1;
+  }
+  if (entry.firstLine.includes(query)) {
+    return 2;
+  }
+  if (entry.lyrics.includes(query)) {
+    return 3;
+  }
+  return 0;
+}
+
+export function indexedMatchingLine(entry, needle) {
+  const query = typeof needle === "string" ? foldSearchText(needle) : String(needle || "");
+  if (!query) {
+    return "";
+  }
+  for (const line of entry.lines || []) {
+    if (line.fold.includes(query)) {
+      return line.raw;
+    }
+  }
+  return "";
+}
+
+export function searchSongIndex(index, needle) {
+  const query = foldSearchText(needle);
+  if (!query) {
+    return (index || [])
+      .map((entry) => ({ entry, rank: 0, hit: "" }))
+      .sort((a, b) => a.entry.song.title.localeCompare(b.entry.song.title));
+  }
+  const hits = [];
+  for (const entry of index || []) {
+    const rank = indexedSearchRank(entry, query);
+    if (!rank) {
+      continue;
+    }
+    hits.push({
+      entry,
+      rank,
+      hit: rank === 3 ? indexedMatchingLine(entry, query) : "",
+    });
+  }
+  hits.sort(
+    (a, b) => a.rank - b.rank || a.entry.song.title.localeCompare(b.entry.song.title)
+  );
+  return hits;
+}
+
 export function parseSongBody(text) {
   const blocks = String(text || "")
     .replace(/\r\n/g, "\n")

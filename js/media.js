@@ -82,7 +82,28 @@ async function inflateRaw(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-export async function unzip(buffer) {
+export function yieldPaint() {
+  if (typeof requestAnimationFrame === "function") {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function keepPptxEntry(name) {
+  return (
+    /^ppt\/slides\/_rels\/slide\d+\.xml\.rels$/i.test(name) ||
+    (/^ppt\/media\//i.test(name) && Boolean(mimeFromName(name)))
+  );
+}
+
+function keepKeynoteEntry(name) {
+  if (/^data\//i.test(name) && mimeFromName(name) && !SKIP_KEYNOTE_NAME.test(name)) {
+    return true;
+  }
+  return /^(preview|quicklook\/thumbnail)\.(jpe?g|png|webp)$/i.test(name);
+}
+
+export async function unzip(buffer, { include } = {}) {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let eocd = -1;
@@ -110,8 +131,13 @@ export async function unzip(buffer) {
     const commentLen = u16(view, offset + 32);
     const localOffset = u32(view, offset + 42);
     const name = TEXT_DECODER.decode(bytes.subarray(offset + 46, offset + 46 + nameLen)).replace(/\\/g, "/");
+    const nextOffset = offset + 46 + nameLen + extraLen + commentLen;
+    if (include && !include(name)) {
+      offset = nextOffset;
+      continue;
+    }
     if (localOffset + 30 > bytes.length) {
-      offset += 46 + nameLen + extraLen + commentLen;
+      offset = nextOffset;
       continue;
     }
     const localNameLen = u16(view, localOffset + 26);
@@ -122,11 +148,11 @@ export async function unzip(buffer) {
     if (method === 8) {
       data = await inflateRaw(compressed);
     } else if (method !== 0) {
-      offset += 46 + nameLen + extraLen + commentLen;
+      offset = nextOffset;
       continue;
     }
     files.set(name, data);
-    offset += 46 + nameLen + extraLen + commentLen;
+    offset = nextOffset;
   }
   return files;
 }
@@ -198,7 +224,7 @@ function pickLargestRaster(files, paths) {
 }
 
 export async function pptxSlideImages(buffer) {
-  const files = await unzip(buffer);
+  const files = await unzip(buffer, { include: keepPptxEntry });
   const rels = [];
   for (const name of files.keys()) {
     const match = /^ppt\/slides\/_rels\/slide(\d+)\.xml\.rels$/i.exec(name);
@@ -239,7 +265,7 @@ export async function pptxSlideImages(buffer) {
 }
 
 export async function keynoteSlideImages(buffer) {
-  const files = await unzip(buffer);
+  const files = await unzip(buffer, { include: keepKeynoteEntry });
   const dataPaths = [...files.keys()]
     .filter((name) => {
       if (!/^data\//i.test(name) || !mimeFromName(name) || SKIP_KEYNOTE_NAME.test(name)) {
@@ -343,7 +369,7 @@ async function slideFromBlob(blob, name) {
   };
 }
 
-async function slidesFromDeck(file, extract, source, emptyNote) {
+async function slidesFromDeck(file, extract, source, emptyNote, options = {}) {
   const extracted = await extract(await file.arrayBuffer());
   const slides = [];
   const notes = [];
@@ -351,9 +377,15 @@ async function slidesFromDeck(file, extract, source, emptyNote) {
     notes.push(`No pictures in ${file.name}. ${emptyNote}`);
     return { slides, notes };
   }
-  for (const slide of extracted.slides) {
+  const total = extracted.slides.length;
+  for (let index = 0; index < total; index += 1) {
+    const slide = extracted.slides[index];
     const blob = new Blob([slide.bytes], { type: slide.mime });
-    slides.push({ ...(await slideFromBlob(blob, slide.name)), source });
+    const next = { ...(await slideFromBlob(blob, slide.name)), source };
+    slides.push(next);
+    options.onSlide?.(next, { file: file.name, done: index + 1, total, stage: "slides" });
+    options.onProgress?.({ file: file.name, done: index + 1, total, stage: "slides" });
+    await yieldPaint();
   }
   if (extracted.warning) {
     notes.push(extracted.warning);
@@ -361,7 +393,7 @@ async function slidesFromDeck(file, extract, source, emptyNote) {
   return { slides, notes };
 }
 
-export async function filesToMediaSlides(fileList) {
+export async function filesToMediaSlides(fileList, options = {}) {
   const files = [...(fileList || [])];
   const slides = [];
   const notes = [];
@@ -371,7 +403,11 @@ export async function filesToMediaSlides(fileList) {
   for (const file of files) {
     if (isImageFile(file)) {
       try {
-        slides.push(await slideFromBlob(file, file.name));
+        const slide = await slideFromBlob(file, file.name);
+        slides.push(slide);
+        options.onSlide?.(slide, { file: file.name, done: slides.length, total: files.length, stage: "files" });
+        options.onProgress?.({ file: file.name, done: slides.length, total: files.length, stage: "files" });
+        await yieldPaint();
       } catch (error) {
         notes.push(error.message || `Could not read ${file.name}.`);
       }
@@ -380,8 +416,8 @@ export async function filesToMediaSlides(fileList) {
     if (isPptxFile(file) || isKeynoteFile(file)) {
       try {
         const extracted = isPptxFile(file)
-          ? await slidesFromDeck(file, pptxSlideImages, "pptx", EXPORT_NOTE)
-          : await slidesFromDeck(file, keynoteSlideImages, "keynote", KEYNOTE_EXPORT_NOTE);
+          ? await slidesFromDeck(file, pptxSlideImages, "pptx", EXPORT_NOTE, options)
+          : await slidesFromDeck(file, keynoteSlideImages, "keynote", KEYNOTE_EXPORT_NOTE, options);
         slides.push(...extracted.slides);
         notes.push(...extracted.notes);
       } catch (error) {

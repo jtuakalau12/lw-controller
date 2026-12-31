@@ -233,6 +233,29 @@ button {
   min-height: 0;
 }
 
+.panel-body#tab-songs,
+.panel-body#tab-hymns {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#song-list,
+#hymn-list {
+  overflow: auto;
+  flex: 1;
+  min-height: 8rem;
+}
+
+.song-spacer {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
 .muted {
   color: var(--muted);
 }
@@ -243,6 +266,10 @@ button {
   padding: 0;
   display: grid;
   gap: 0.45rem;
+}
+
+.song-item {
+  min-height: 6.5rem;
 }
 
 .list button,
@@ -532,7 +559,10 @@ button {
 }
 
 .lyric-preview {
-  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   color: var(--text);
   font-size: 0.86rem;
   line-height: 1.35;
