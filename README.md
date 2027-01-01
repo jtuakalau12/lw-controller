@@ -39,11 +39,11 @@ The operator reads left to right: **Songs → Service order → Live show**. On 
 
 Bible books are listed as **English / Tongan**, for example `John / Sione`. Search still accepts either name: `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`. Pick a book, then a chapter, then verses. Tap one verse, or select a range in one action: drag across verse numbers, hold a verse then tap the last one, Shift-click, Ctrl/Cmd-click to extend, or use the From–To fields. A range such as John 3:16-18 is one service item; the projector still shows each verse as its own slide.
 
-**Songs** is the Living Water TAOG catalog from [lw-data](https://github.com/jtuakalau12/lw-data) (`songs/lyrics.json`), plus the three English public-domain hymns and Tongan songs whose titles are not `Himi` / `HIMI …`. **Tongan hymns** lists only titles that start with Himi or HIMI (for example HIMI 360). Search either tab by title, first line, HIMI number, or any lyric. Every built-in song is `{ id, title, folder, firstLine, slides }`. Slides are the projector pages. Custom songs saved in the editor stay in that browser.
+**Songs** is the Living Water TAOG catalog from [lw-data](https://github.com/jtuakalau12/lw-data) (`songs/lyrics.json`), plus the three English public-domain hymns and Tongan songs whose titles are not `Himi` / `HIMI …`. **Tongan hymns** lists only titles that start with Himi or HIMI (for example HIMI 360). Search either tab by title, first line, HIMI number, or any lyric. Every built-in song is `{ id, title, folder, firstLine, slides }`. Slides are the projector pages. **Edit song** opens the matching lw-data library file. Save the change there. After `songs/lyrics.json` is rebuilt, this controller can sync from lw-data. English public-domain hymns can still be edited in this browser.
 
 ## Keep the catalog in sync
 
-`data/songs.json` is a cleaned copy of that TAOG catalog. Hymns stay; imported TAOG songs are rewritten as `{ id, title, folder, firstLine, slides }` by `js/songs.js` (`buildSongsFile`).
+The operator first loads `data/songs.json`, then refreshes from the live lw-data catalog when that file is reachable. `data/songs.json` is a cleaned copy of that TAOG catalog. Hymns stay; imported TAOG songs are rewritten as `{ id, title, folder, firstLine, slides }` by `js/songs.js` (`buildSongsFile`).
 
 The **Sync TAOG songs** GitHub Action runs `node scripts/import-taog-songs.mjs` then `node scripts/check-songs.mjs`. It never pushes catalog changes to `main`. If `data/songs.json` changed, it opens or updates one pull request on the `sync/taog-songs` branch. If nothing changed, the run succeeds and no PR is opened.
 
@@ -57,39 +57,14 @@ The **Sync TAOG songs** GitHub Action runs `node scripts/import-taog-songs.mjs` 
 
 The same workflow runs daily at **16:00 UTC** (2:00 AM Australia/Brisbane; Brisbane is UTC+10 year-round).
 
-### Optional: instant sync from song-lyrics
+### Optional: instant sync from lw-data
 
-Daily and manual runs are enough. To refresh as soon as `songs/lyrics.json` is pushed in [lw-data](https://github.com/jtuakalau12/lw-data), add a small workflow there that calls `workflow_dispatch` on this repo.
+Daily and manual runs are enough. The operator also refreshes from the live lw-data catalog on load. To open a snapshot pull request as soon as `songs/lyrics.json` lands on `main` in [lw-data](https://github.com/jtuakalau12/lw-data), store `LWCHURCH_SYNC_TOKEN` there.
 
 1. Create a fine-grained personal access token with **Actions: Read and write** (`actions:write`) on `jtuakalau12/lw-controller` only. Do not paste that token into chat.
 2. In **lw-data** → Settings → Secrets and variables → Actions, create a secret named `LWCHURCH_SYNC_TOKEN` and store the token there.
-3. Add `.github/workflows/trigger-lwchurch-sync.yml` in song-lyrics (companion PR, or the example below). Without the secret, that workflow skips and this repo still syncs on the daily schedule.
 
-```yaml
-name: Trigger lw-controller song sync
-
-on:
-  push:
-    branches: [main]
-    paths:
-      - songs/lyrics.json
-  workflow_dispatch:
-
-jobs:
-  trigger:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Dispatch Sync TAOG songs on lw-controller
-        env:
-          GH_TOKEN: ${{ secrets.LWCHURCH_SYNC_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "LWCHURCH_SYNC_TOKEN is not set; skipping instant sync."
-            exit 0
-          fi
-          gh workflow run sync-taog-songs.yml --repo jtuakalau12/lw-controller
-```
+Without that secret, the lw-data trigger workflow skips and this repo still syncs on the daily schedule.
 
 ### Local
 
