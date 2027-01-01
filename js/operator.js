@@ -56,9 +56,6 @@ const els = {
   serviceList: document.querySelector("#service-list"),
   serviceSongSearch: document.querySelector("#service-song-search"),
   serviceSongResults: document.querySelector("#service-song-results"),
-  serviceVerses: document.querySelector("#service-verses"),
-  serviceVerseLabel: document.querySelector("#service-verse-label"),
-  serviceVerseDeck: document.querySelector("#service-verse-deck"),
   songList: document.querySelector("#song-list"),
   songSearch: document.querySelector("#song-search"),
   songCount: document.querySelector("#song-count"),
@@ -316,82 +313,15 @@ function slidePreviewText(slide) {
   return previewLines.join("\n") || slideSummary(slide);
 }
 
-function selectSlide(index, { live = mode === "live" } = {}) {
+function selectSlide(index) {
   if (!liveSlides.length) {
     return;
   }
   currentSlide = Math.min(Math.max(index, 0), liveSlides.length - 1);
-  if (live) {
-    mode = "live";
-  }
+  mode = "live";
+  showFlow("stage");
   renderService();
   publish();
-}
-
-function renderServiceVerses() {
-  if (!els.serviceVerseDeck || !els.serviceVerseLabel) {
-    return;
-  }
-  els.serviceVerseDeck.replaceChildren();
-  const item = service[currentItem];
-  if (!item || !liveSlides.length) {
-    els.serviceVerseLabel.textContent = "Verses";
-    const empty = document.createElement("p");
-    empty.className = "muted";
-    empty.textContent = item
-      ? "This item has no verses."
-      : "Select a song in the service order to see its verses.";
-    els.serviceVerseDeck.append(empty);
-    return;
-  }
-  const song = item.type === "song" ? songById(item.songId) : null;
-  const lyricCount = liveSlides.filter((slide) =>
-    (slide.lines || []).some((line) => String(line).trim())
-  ).length;
-  els.serviceVerseLabel.textContent = song
-    ? `${song.title} · ${lyricCount || liveSlides.length} verses`
-    : `${itemLabel(item)} · ${liveSlides.length} slides`;
-  let lyricNumber = 0;
-  liveSlides.forEach((slide, index) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = `service-verse-card${index === currentSlide ? " is-active" : ""}`;
-    card.dataset.slide = String(index);
-    const kicker = document.createElement("small");
-    const hasLyrics = (slide.lines || []).some((line) => String(line).trim());
-    if (hasLyrics) {
-      lyricNumber += 1;
-    }
-    kicker.textContent = slide.image
-      ? slide.kicker || "Image"
-      : hasLyrics
-        ? `Verse ${lyricNumber}`
-        : slide.title || slide.kicker || "Title";
-    const body = document.createElement("span");
-    body.textContent = slide.image ? slide.name || "Image" : slidePreviewText(slide);
-    if (slide.image) {
-      const thumb = document.createElement("img");
-      thumb.className = "lyrics-thumb";
-      thumb.src = slide.image;
-      thumb.alt = "";
-      card.append(thumb, kicker, body);
-    } else {
-      card.append(kicker, body);
-    }
-    card.addEventListener("click", () => {
-      if (els.serviceVerseDeck?.dataset.flicked === "1") {
-        return;
-      }
-      selectSlide(index);
-    });
-    els.serviceVerseDeck.append(card);
-    if (index === currentSlide) {
-      queueMicrotask(() => {
-        els.serviceVerseDeck?.syncVerseScroll?.();
-        card.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
-      });
-    }
-  });
 }
 
 function renderServiceSongResults() {
@@ -433,31 +363,29 @@ function pickServiceSong(songId) {
   selectItem(service.length - 1, 0);
 }
 
-function bindServiceVerseFlick() {
-  const deck = els.serviceVerseDeck;
-  if (!deck || deck.dataset.flickBound) {
+function bindLiveVerseFlick() {
+  const list = els.lyricsList;
+  if (!list || list.dataset.flickBound) {
     return;
   }
-  deck.dataset.flickBound = "1";
+  list.dataset.flickBound = "1";
   let startX = 0;
   let startY = 0;
   let tracking = false;
-  let scrollTimer = 0;
-  let syncingScroll = false;
-  deck.addEventListener(
+  list.addEventListener(
     "pointerdown",
     (event) => {
       if (event.pointerType === "mouse" && event.button !== 0) {
         return;
       }
       tracking = true;
-      deck.dataset.flicked = "0";
+      list.dataset.flicked = "0";
       startX = event.clientX;
       startY = event.clientY;
     },
     { passive: true }
   );
-  deck.addEventListener(
+  list.addEventListener(
     "pointerup",
     (event) => {
       if (!tracking) {
@@ -469,49 +397,14 @@ function bindServiceVerseFlick() {
       if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.2) {
         return;
       }
-      deck.dataset.flicked = "1";
+      list.dataset.flicked = "1";
       selectSlide(currentSlide + (dx < 0 ? 1 : -1));
     },
     { passive: true }
   );
-  deck.addEventListener("pointercancel", () => {
+  list.addEventListener("pointercancel", () => {
     tracking = false;
   });
-  deck.addEventListener(
-    "scroll",
-    () => {
-      if (syncingScroll) {
-        return;
-      }
-      window.clearTimeout(scrollTimer);
-      scrollTimer = window.setTimeout(() => {
-        const cards = [...deck.querySelectorAll(".service-verse-card")];
-        if (!cards.length) {
-          return;
-        }
-        const top = deck.getBoundingClientRect().top;
-        let best = 0;
-        let bestDist = Infinity;
-        cards.forEach((card, index) => {
-          const dist = Math.abs(card.getBoundingClientRect().top - top);
-          if (dist < bestDist) {
-            bestDist = dist;
-            best = index;
-          }
-        });
-        if (best !== currentSlide) {
-          selectSlide(best);
-        }
-      }, 90);
-    },
-    { passive: true }
-  );
-  deck.syncVerseScroll = () => {
-    syncingScroll = true;
-    window.setTimeout(() => {
-      syncingScroll = false;
-    }, 160);
-  };
 }
 
 function renderLyricsList() {
@@ -546,11 +439,7 @@ function renderLyricsList() {
         ? slide.title
         : slide.kicker || `Slide ${index + 1}`;
     const body = document.createElement("span");
-    const previewLines = (slide.lines || [])
-      .map((line) => String(line).trim())
-      .filter(Boolean)
-      .slice(0, 2);
-    body.textContent = previewLines.join(" · ") || slideSummary(slide);
+    body.textContent = slide.image ? slide.name || "Image" : slidePreviewText(slide);
     if (slide.image) {
       button.classList.add("has-thumb");
       const thumb = document.createElement("img");
@@ -562,14 +451,10 @@ function renderLyricsList() {
       button.append(kicker, body);
     }
     button.addEventListener("click", () => {
-      if (!liveSlides.length) {
+      if (els.lyricsList?.dataset.flicked === "1") {
         return;
       }
-      currentSlide = index;
-      mode = "live";
-      showFlow("stage");
-      renderService();
-      publish();
+      selectSlide(index);
     });
     li.append(button);
     els.lyricsList.append(li);
@@ -585,7 +470,6 @@ function publish() {
   const state = currentState();
   sync.publish(state);
   renderLyricsList();
-  renderServiceVerses();
   renderPreview(els.preview, state, true);
   const nextSlide =
     mode === "live"
@@ -799,7 +683,11 @@ function renderService() {
     copy.append(small);
     button.append(copy);
     button.addEventListener("click", () => {
-      selectItem(index, 0);
+      if (mode === "live") {
+        goLive(index, 0);
+      } else {
+        selectItem(index, 0);
+      }
     });
     const actions = document.createElement("div");
     actions.className = "row-actions";
@@ -1897,7 +1785,7 @@ els.openCatalogEditor?.addEventListener("click", (event) => {
 });
 els.editSongSearch?.addEventListener("input", renderEditSongResults);
 els.serviceSongSearch?.addEventListener("input", renderServiceSongResults);
-bindServiceVerseFlick();
+bindLiveVerseFlick();
 if (els.mediaInput) {
   els.mediaInput.setAttribute("accept", MEDIA_ACCEPT);
   els.mediaInput.addEventListener("change", async (event) => {
