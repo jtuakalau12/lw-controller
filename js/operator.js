@@ -18,8 +18,10 @@ import {
 import { filesToMediaSlides, MEDIA_ACCEPT, titleFromFilename } from "./media.js";
 import {
   buildSongIndex,
+  buildSongsFile,
   firstLyricLines,
   foldSearchText,
+  isHymnRecord,
   isTonganHymn,
   loadCustomSongs,
   mergeSongs,
@@ -33,8 +35,16 @@ import {
 import { createSync, IDLE_STATE } from "./sync.js";
 
 const SERVICE_KEY = "lw-presentation-service";
+const CATALOG_EDIT_URL =
+  location.hostname === "localhost" || location.hostname === "127.0.0.1"
+    ? `${location.protocol}//${location.hostname}:8081/songs/edit.html`
+    : "https://jtuakalau12.github.io/lw-data/songs/edit.html";
+const CATALOG_URLS = [
+  "https://jtuakalau12.github.io/lw-data/songs/lyrics.json",
+  "https://raw.githubusercontent.com/jtuakalau12/lw-data/main/songs/lyrics.json",
+];
 const SONG_WINDOW = 40;
-const SONG_ROW_PX = 112;
+const SONG_ROW_PX = 74;
 const DEFAULT_SERVICE = [
   { id: "item-doxology", type: "song", songId: "doxology" },
   { id: "item-grace", type: "song", songId: "amazing-grace" },
@@ -72,6 +82,14 @@ const els = {
   songLanguage: document.querySelector("#song-language"),
   songBody: document.querySelector("#song-body"),
   songStatus: document.querySelector("#song-status"),
+  editSongSearch: document.querySelector("#edit-song-search"),
+  editSongResults: document.querySelector("#edit-song-results"),
+  newSong: document.querySelector("#new-song"),
+  openCatalogEditor: document.querySelector("#open-catalog-editor"),
+  catalogEditPanel: document.querySelector("#catalog-edit-panel"),
+  catalogEditStatus: document.querySelector("#catalog-edit-status"),
+  localEditPanel: document.querySelector("#local-edit-panel"),
+  deleteSong: document.querySelector("#delete-song"),
   mediaTitle: document.querySelector("#media-title"),
   mediaDrop: document.querySelector("#media-drop"),
   mediaInput: document.querySelector("#media-input"),
@@ -84,6 +102,9 @@ const els = {
 let bible = null;
 let songs = [];
 let songIndex = [];
+let builtinSongs = [];
+let snapshotSongs = [];
+let liveCatalog = null;
 let customSongs = loadCustomSongs();
 let service = [];
 let persistChain = Promise.resolve();
@@ -817,6 +838,15 @@ function spacer(height) {
   return li;
 }
 
+function songRowPitch(list) {
+  const item = list.querySelector(".song-item");
+  if (!item) {
+    return SONG_ROW_PX;
+  }
+  const gap = Number.parseFloat(getComputedStyle(list).rowGap || getComputedStyle(list).gap) || 0;
+  return item.getBoundingClientRect().height + gap;
+}
+
 function paintSongWindow(tab) {
   const isHymns = tab === "hymns";
   const list = isHymns ? els.hymnList : els.songList;
@@ -825,11 +855,12 @@ function paintSongWindow(tab) {
     return;
   }
   const hits = state.hits;
-  const start = Math.max(0, Math.floor(list.scrollTop / SONG_ROW_PX) - 4);
+  const pitch = songRowPitch(list);
+  const start = Math.max(0, Math.floor(list.scrollTop / pitch) - 4);
   const end = Math.min(hits.length, start + SONG_WINDOW);
   list.replaceChildren();
-  const top = start * SONG_ROW_PX;
-  const bottom = (hits.length - end) * SONG_ROW_PX;
+  const top = start * pitch;
+  const bottom = (hits.length - end) * pitch;
   if (top) {
     list.append(spacer(top));
   }
@@ -1242,16 +1273,183 @@ function songLibraryLabel(song) {
   }`;
 }
 
-function fillEditor(song) {
-  editingId = song.builtin ? null : song.id;
-  els.songTitle.value = song.title;
-  els.songLanguage.value = song.language || "en";
-  els.songBody.value = songBodyFromSections(song.sections);
-  els.songStatus.textContent = song.builtin
-    ? "Built-in songs can be copied into a new custom song."
-    : "Editing a custom song.";
+function builtinSong(id) {
+  return builtinSongs.find((song) => song.id === id) || null;
+}
+
+function customSong(id) {
+  return customSongs.find((song) => song.id === id) || null;
+}
+
+function catalogFolder(song) {
+  if (!song?.folder || song.folder === "Hymns") {
+    return "";
+  }
+  return song.folder === "HIMI" ? "zHIMI" : song.folder;
+}
+
+function catalogEditUrl(song) {
+  const url = new URL(CATALOG_EDIT_URL);
+  if (!song) {
+    return url.href;
+  }
+  const folder = catalogFolder(song);
+  if (folder) {
+    url.searchParams.set("folder", folder);
+  }
+  if (song.title) {
+    url.searchParams.set("song", song.title);
+  }
+  return url.href;
+}
+
+function isCatalogSong(song) {
+  return Boolean(song && !isHymnRecord(song) && song.folder !== "Hymns");
+}
+
+function openCatalogEditor(song) {
+  const href = catalogEditUrl(song);
+  window.open(href, "lw-data-edit");
+  if (els.catalogEditStatus) {
+    els.catalogEditStatus.textContent = song
+      ? `Opened ${song.title} in lw-data.`
+      : "Opened the lw-data song editor.";
+  }
   showFlow("library");
   showTab("edit");
+}
+
+function keepLocalSong(song) {
+  const builtin = builtinSong(song.id);
+  return !builtin || isHymnRecord(builtin);
+}
+
+function dropCatalogOverrides() {
+  const kept = customSongs.filter(keepLocalSong);
+  if (kept.length !== customSongs.length) {
+    customSongs = kept;
+    saveCustomSongs(customSongs);
+  }
+}
+
+function refreshSongs() {
+  songs = mergeSongs(builtinSongs, customSongs);
+  songIndex = buildSongIndex(songs);
+}
+
+function editorBody(song) {
+  if (song.sections?.length) {
+    return songBodyFromSections(song.sections);
+  }
+  return (song.slides || []).join("\n\n");
+}
+
+function syncDeleteButton() {
+  if (!els.deleteSong) {
+    return;
+  }
+  const saved = editingId ? customSong(editingId) : null;
+  const catalog = editingId ? builtinSong(editingId) : null;
+  if (saved && catalog) {
+    els.deleteSong.textContent = "Restore original";
+    els.deleteSong.disabled = false;
+    return;
+  }
+  if (saved) {
+    els.deleteSong.textContent = "Delete song";
+    els.deleteSong.disabled = false;
+    return;
+  }
+  els.deleteSong.textContent = catalog ? "Restore original" : "Delete song";
+  els.deleteSong.disabled = true;
+}
+
+function showLocalEditor(show) {
+  if (els.localEditPanel) {
+    els.localEditPanel.hidden = !show;
+  }
+  if (els.catalogEditPanel) {
+    els.catalogEditPanel.hidden = show;
+  }
+}
+
+function clearEditor() {
+  editingId = null;
+  if (els.songTitle) {
+    els.songTitle.value = "";
+  }
+  if (els.songLanguage) {
+    els.songLanguage.value = "en";
+  }
+  if (els.songBody) {
+    els.songBody.value = "";
+  }
+  if (els.songStatus) {
+    els.songStatus.textContent = "New song.";
+  }
+  showLocalEditor(false);
+  syncDeleteButton();
+}
+
+function fillEditor(song) {
+  if (isCatalogSong(song) || !song) {
+    openCatalogEditor(song);
+    return;
+  }
+  editingId = song.id;
+  els.songTitle.value = song.title;
+  els.songLanguage.value = song.language || "en";
+  els.songBody.value = editorBody(song);
+  els.songStatus.textContent =
+    customSong(song.id) && !builtinSong(song.id)
+      ? "Editing a custom song."
+      : "Editing a hymn. Save keeps the change in this browser.";
+  showLocalEditor(true);
+  syncDeleteButton();
+  showFlow("library");
+  showTab("edit");
+}
+
+function renderEditSongResults() {
+  if (!els.editSongResults) {
+    return;
+  }
+  const needle = els.editSongSearch?.value || "";
+  els.editSongResults.replaceChildren();
+  if (!foldSearchText(needle)) {
+    return;
+  }
+  const hits = searchSongIndex(songIndex, needle).slice(0, 8);
+  for (const hit of hits) {
+    const song = hit.entry.song;
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = song.title;
+    const small = document.createElement("small");
+    small.textContent = songLibraryLabel(song);
+    button.append(small);
+    button.addEventListener("click", () => {
+      if (isCatalogSong(song)) {
+        openCatalogEditor(song);
+        return;
+      }
+      fillEditor(song);
+    });
+    item.append(button);
+    els.editSongResults.append(item);
+  }
+}
+
+function uniqueSongId(title) {
+  const taken = new Set([...builtinSongs, ...customSongs].map((song) => song.id));
+  const base = slugify(title);
+  let id = base;
+  let n = 2;
+  while (taken.has(id)) {
+    id = `${base}-${n++}`;
+  }
+  return id;
 }
 
 function saveSong() {
@@ -1261,41 +1459,54 @@ function saveSong() {
     els.songStatus.textContent = "Add a title and at least one lyric line.";
     return;
   }
-  const id = editingId || slugify(title);
+  const existing = editingId ? songs.find((song) => song.id === editingId) : null;
+  const id = editingId || uniqueSongId(title);
   const song = {
     id,
     title,
     language: els.songLanguage.value,
-    copyright: "Church song",
+    folder: existing?.folder || "Hymns",
+    copyright: existing?.copyright || "Church song",
     sections,
   };
   customSongs = [...customSongs.filter((item) => item.id !== id), song];
   saveCustomSongs(customSongs);
-  songs = mergeSongs(songs.filter((item) => item.builtin), customSongs);
-  songIndex = buildSongIndex(songs);
+  refreshSongs();
   editingId = id;
   els.songStatus.textContent = `Saved ${title}.`;
+  syncDeleteButton();
   renderSongs();
-  renderService();
+  renderEditSongResults();
+  selectItem(currentItem, currentSlide);
 }
 
 function deleteSong() {
-  if (!editingId) {
-    els.songStatus.textContent = "Only custom songs can be deleted.";
+  if (!editingId || !customSong(editingId)) {
+    els.songStatus.textContent = builtinSong(editingId)
+      ? "This catalog song has no saved changes."
+      : "Choose a saved song to delete.";
     return;
   }
+  const catalog = builtinSong(editingId);
   customSongs = customSongs.filter((song) => song.id !== editingId);
   saveCustomSongs(customSongs);
-  songs = mergeSongs(songs.filter((item) => item.builtin), customSongs);
-  songIndex = buildSongIndex(songs);
-  service = service.filter((item) => item.songId !== editingId);
-  saveService();
-  editingId = null;
-  els.songTitle.value = "";
-  els.songBody.value = "";
-  els.songStatus.textContent = "Custom song deleted.";
+  refreshSongs();
+  if (catalog) {
+    const restored = songs.find((song) => song.id === editingId);
+    if (restored) {
+      fillEditor(restored);
+    }
+    els.songStatus.textContent = "Restored the original song.";
+  } else {
+    service = service.filter((item) => item.songId !== editingId);
+    saveService();
+    clearEditor();
+    els.songStatus.textContent = "Custom song deleted.";
+    selectItem(0, 0);
+  }
   renderSongs();
-  selectItem(0, 0);
+  renderEditSongResults();
+  selectItem(currentItem, 0);
 }
 
 function showTab(name) {
@@ -1309,6 +1520,10 @@ function showTab(name) {
   document.querySelector("#tab-edit").hidden = name !== "edit";
   if (name === "songs" || name === "hymns") {
     requestAnimationFrame(() => paintSongWindow(name));
+  }
+  if (name === "edit") {
+    renderEditSongResults();
+    syncDeleteButton();
   }
   if (name === "bible" && !bible && els.bibleStatus && !els.bibleStatus.textContent) {
     els.bibleStatus.textContent = "Loading Bible…";
@@ -1329,9 +1544,19 @@ function showFlow(name) {
   });
 }
 
+function applySnapshot(songData) {
+  snapshotSongs = songData?.songs || [];
+  if (liveCatalog) {
+    applySongs(buildSongsFile(snapshotSongs, liveCatalog));
+    return;
+  }
+  applySongs(songData);
+}
+
 function applySongs(songData) {
-  songs = mergeSongs(songData?.songs || [], customSongs);
-  songIndex = buildSongIndex(songs);
+  builtinSongs = songData?.songs || [];
+  dropCatalogOverrides();
+  refreshSongs();
   renderSongs();
   const item = service[currentItem];
   if (item?.type === "song") {
@@ -1339,6 +1564,26 @@ function applySongs(songData) {
     currentSlide = firstLyricIndex(liveSlides);
   }
   renderService();
+  publish();
+}
+
+async function loadLiveCatalog() {
+  for (const url of CATALOG_URLS) {
+    try {
+      const catalog = await loadCatalogJson(url, {
+        key: `taog-catalog:${url}`,
+        onUpdate: (data) => {
+          liveCatalog = data;
+          applySongs(buildSongsFile(snapshotSongs, data));
+        },
+      });
+      liveCatalog = catalog;
+      applySongs(buildSongsFile(snapshotSongs, catalog));
+      return;
+    } catch (error) {
+      console.error(error);
+    }
+  }
 }
 
 function applyBible(data) {
@@ -1353,6 +1598,9 @@ function applyBible(data) {
 }
 
 async function start() {
+  if (els.openCatalogEditor) {
+    els.openCatalogEditor.href = CATALOG_EDIT_URL;
+  }
   if (els.songCount) {
     els.songCount.textContent = "Loading songs…";
   }
@@ -1367,9 +1615,12 @@ async function start() {
   setMode("logo");
   const songData = await loadCatalogJson("data/songs.json", {
     key: "songs",
-    onUpdate: applySongs,
+    onUpdate: applySnapshot,
   });
-  applySongs(songData);
+  applySnapshot(songData);
+  loadLiveCatalog().catch((error) => {
+    console.error(error);
+  });
   loadCatalogJson("data/bible.json", {
     key: "bible",
     onUpdate: applyBible,
@@ -1424,8 +1675,20 @@ document.querySelector("#preview-passage").addEventListener("click", () => {
     ? `${passage.label.bilingual} · ${passage.slides.length} slides`
     : "That reference was not found.";
 });
-document.querySelector("#save-song").addEventListener("click", saveSong);
-document.querySelector("#delete-song").addEventListener("click", deleteSong);
+document.querySelector("#save-song")?.addEventListener("click", saveSong);
+document.querySelector("#delete-song")?.addEventListener("click", deleteSong);
+els.newSong?.addEventListener("click", () => {
+  if (els.editSongSearch) {
+    els.editSongSearch.value = "";
+  }
+  renderEditSongResults();
+  openCatalogEditor(null);
+});
+els.openCatalogEditor?.addEventListener("click", (event) => {
+  event.preventDefault();
+  openCatalogEditor(null);
+});
+els.editSongSearch?.addEventListener("input", renderEditSongResults);
 if (els.mediaInput) {
   els.mediaInput.setAttribute("accept", MEDIA_ACCEPT);
   els.mediaInput.addEventListener("change", async (event) => {

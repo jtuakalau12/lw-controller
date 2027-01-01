@@ -61,7 +61,7 @@
         </div>
         <div class="tabs" role="tablist">
           <button class="is-active" data-tab="songs" type="button">Songs</button>
-          <button data-tab="hymns" type="button">Tongan hymns</button>
+          <button data-tab="hymns" type="button">Hymns</button>
           <button data-tab="bible" type="button">Bible</button>
           <button data-tab="media" type="button">Image</button>
           <button data-tab="edit" type="button">Edit song</button>
@@ -141,26 +141,41 @@
 
         <div class="panel-body" id="tab-edit" hidden>
           <label>
-            Title
-            <input id="song-title" type="text" placeholder="Song title">
+            Find a song
+            <input id="edit-song-search" type="search" placeholder="Title, first line, or any lyric">
           </label>
-          <label>
-            Language
-            <select id="song-language">
-              <option value="en">English</option>
-              <option value="to">Tongan</option>
-            </select>
-          </label>
-          <label>
-            Lyrics
-            <textarea id="song-body" placeholder="Verse 1&#10;First line&#10;Second line&#10;&#10;Chorus&#10;Chorus line"></textarea>
-          </label>
-          <div class="header-actions">
-            <button class="btn primary" id="save-song" type="button">Save song</button>
-            <button class="btn danger" id="delete-song" type="button">Delete custom song</button>
+          <ul class="list edit-song-results" id="edit-song-results"></ul>
+          <div class="header-actions edit-song-toolbar">
+            <button class="btn" id="new-song" type="button">New song</button>
+            <a class="btn" id="open-catalog-editor" href="https://jtuakalau12.github.io/lw-data/songs/edit.html">Open lw-data editor</a>
           </div>
-          <p class="status" id="song-status"></p>
-          <p class="help">Separate sections with a blank line. A first line such as Verse 1 or Chorus becomes the section label. Saved songs stay in this browser.</p>
+          <div id="catalog-edit-panel">
+            <p class="status" id="catalog-edit-status">Search for a catalog song, or double-click it in Songs or Hymns. Catalog edits open in lw-data.</p>
+            <p class="help">Saving in lw-data updates the library file. The catalog rebuilds there, then this controller can sync from lw-data.</p>
+          </div>
+          <div id="local-edit-panel" hidden>
+            <label>
+              Title
+              <input id="song-title" type="text" placeholder="Song title">
+            </label>
+            <label>
+              Language
+              <select id="song-language">
+                <option value="en">English</option>
+                <option value="to">Tongan</option>
+              </select>
+            </label>
+            <label>
+              Lyrics
+              <textarea id="song-body" placeholder="Verse 1&#10;First line&#10;Second line&#10;&#10;Chorus&#10;Chorus line"></textarea>
+            </label>
+            <div class="header-actions">
+              <button class="btn primary" id="save-song" type="button">Save song</button>
+              <button class="btn danger" id="delete-song" type="button">Delete song</button>
+            </div>
+            <p class="status" id="song-status"></p>
+            <p class="help">English public-domain hymns stay in this browser. Separate sections with a blank line. Restore original puts a hymn back.</p>
+          </div>
         </div>
       </section>
 
