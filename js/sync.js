@@ -1,3 +1,4 @@
+import { getLiveImage, setLiveImage } from "./cache.js";
 import { connectMqtt, DEFAULT_URLS } from "./mqtt.js";
 
 const CHANNEL = "lw-presentation";
@@ -13,9 +14,32 @@ export const IDLE_STATE = {
   lines: [],
   footer: "",
   image: "",
+  hasImage: false,
   slideIndex: 0,
   slideCount: 0,
 };
+
+export function remoteLiveState(state) {
+  const image = String(state?.image || "");
+  return {
+    ...state,
+    image: "",
+    hasImage: Boolean(image || state?.hasImage),
+  };
+}
+
+export function mergeLiveState(incoming, previous) {
+  if (!incoming || typeof incoming !== "object") {
+    return incoming;
+  }
+  if (incoming.image) {
+    return incoming;
+  }
+  if (incoming.hasImage && previous?.image) {
+    return { ...incoming, image: previous.image };
+  }
+  return incoming;
+}
 
 function randomId(role) {
   const suffix = Math.random().toString(16).slice(2, 10);
@@ -86,14 +110,21 @@ export function createSync(role) {
     publish(state) {
       const ts = Date.now();
       lastTs = ts;
-      const message = { type: "state", state, ts };
+      const localState = {
+        ...state,
+        hasImage: Boolean(state?.image || state?.hasImage),
+      };
+      const remoteState = remoteLiveState(localState);
+      const localMessage = { type: "state", state: localState, ts };
+      const remoteMessage = { type: "state", state: remoteState, ts };
+      setLiveImage(localState.image || "").catch(() => {});
       try {
-        localStorage.setItem(STATE_KEY, JSON.stringify(state));
+        localStorage.setItem(STATE_KEY, JSON.stringify(remoteState));
       } catch {
         /* quota: still send live over the channel */
       }
-      channel?.postMessage(message);
-      mqtt.publish(JSON.stringify(message), { retain: true });
+      channel?.postMessage(localMessage);
+      mqtt.publish(JSON.stringify(remoteMessage), { retain: true });
     },
     hello() {
       const message = { type: "hello", role, ts: Date.now() };
@@ -114,6 +145,13 @@ export function createSync(role) {
         return raw ? JSON.parse(raw) : null;
       } catch {
         return null;
+      }
+    },
+    async readLiveImage() {
+      try {
+        return await getLiveImage();
+      } catch {
+        return "";
       }
     },
   };

@@ -1,4 +1,5 @@
-import { createSync, IDLE_STATE } from "./sync.js";
+import { getLiveImage } from "./cache.js";
+import { createSync, IDLE_STATE, mergeLiveState } from "./sync.js";
 
 const screen = document.querySelector("#screen");
 const logo = document.querySelector("#logo");
@@ -9,10 +10,12 @@ const lines = document.querySelector("#lines");
 const footer = document.querySelector("#footer");
 const sync = createSync("projector");
 let awaitingRemote = !sync.readState();
+let shown = sync.readState() || IDLE_STATE;
 
 function render(state) {
   const live = state || IDLE_STATE;
   const hasImage = live.mode === "live" && Boolean(live.image);
+  const imageStub = live.mode === "live" && live.hasImage && !live.image;
   screen.className = `screen ${live.mode || "logo"}${hasImage ? " has-image" : ""}`;
   const textLength = (live.lines || []).join(" ").length;
   screen.dataset.size = textLength > 320 ? "long" : textLength > 150 ? "medium" : "short";
@@ -33,14 +36,23 @@ function render(state) {
   }
   kicker.textContent = live.kicker || "";
   title.textContent = live.mode === "live" || live.mode === "logo" ? live.title || "" : "";
+  if (imageStub && !title.textContent) {
+    title.textContent = live.kicker || "Image";
+  }
   kicker.hidden = hasImage || live.mode === "blank" || live.mode === "black";
   title.hidden = hasImage || !title.textContent;
   lines.replaceChildren();
   if (live.mode === "live" && !hasImage) {
-    for (const line of live.lines || []) {
+    if (imageStub) {
       const p = document.createElement("p");
-      p.textContent = line;
+      p.textContent = "Picture is on the church projector";
       lines.append(p);
+    } else {
+      for (const line of live.lines || []) {
+        const p = document.createElement("p");
+        p.textContent = line;
+        lines.append(p);
+      }
     }
   }
   if (hasImage) {
@@ -54,10 +66,30 @@ function render(state) {
   }
 }
 
+async function resolveState(state) {
+  let next = state || IDLE_STATE;
+  if (next.hasImage && !next.image) {
+    try {
+      const image = await getLiveImage();
+      if (image) {
+        next = { ...next, image };
+      }
+    } catch {
+      /* phones keep the text stub */
+    }
+  }
+  shown = mergeLiveState(next, shown) || IDLE_STATE;
+  return shown;
+}
+
+async function show(state) {
+  render(await resolveState(state));
+}
+
 sync.onMessage((message) => {
   if (message?.type === "state") {
     awaitingRemote = false;
-    render(message.state);
+    show(message.state);
   }
 });
 
@@ -67,7 +99,7 @@ sync.onStatus((status) => {
   }
 });
 
-render(sync.readState() || IDLE_STATE);
+show(shown);
 sync.hello();
 const helloTimer = setInterval(() => {
   if (!awaitingRemote) {

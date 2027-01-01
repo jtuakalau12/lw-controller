@@ -11,7 +11,7 @@ The operator screen builds the service order and advances slides. The projector 
 
 GitHub Pages follows the repo name. After the rename from `lwchurch` to `lw-controller`, `https://jtuakalau12.github.io/lwchurch/` is a 404. Use the URLs above.
 
-The operator screen publishes each slide to a live channel. Phones that open `present.html` subscribe to that channel and show the same lyrics or Bible verse. A projector window on the operator computer still follows through this browser as well.
+The operator screen publishes each slide to a live channel. Phones that open `present.html` subscribe to that channel and show the same lyrics or Bible verse. A projector window on the operator computer still follows through this browser as well. Pictures stay on that local projector (BroadcastChannel + IndexedDB); phones get a text stub instead of the image.
 
 ## Open locally
 
@@ -35,7 +35,7 @@ The operator reads left to right: **Songs → Service order → Live show**. On 
 3. **Live show** — press **Show live** or **Next** (or tap a slide row) to send the current slide to the projector. Click **Open projector** for `present.html`.
 4. Use **Logo**, **Blank**, or **Black** between items. Arrow keys still work on a laptop.
 
-**Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. For Keynote, use **File → Export To → Images**. A `.pptx` or `.key` upload uses the pictures stored in the file (or the first picture if the slides are text-only).
+**Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector window opened from this computer. Phones following the live channel still get songs and Bible slides; they will not receive the picture unless it is hosted separately. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. For Keynote, use **File → Export To → Images**. A `.pptx` or `.key` upload uses the pictures stored in the file (or the first picture if the slides are text-only).
 
 Bible books are listed as **English / Tongan**, for example `John / Sione`. Search still accepts either name: `John 3:16`, `Sione 3.16`, and `Mātiu 6:16-18`. Pick a book, then a chapter, then verses. Tap one verse, or select a range in one action: drag across verse numbers, hold a verse then tap the last one, Shift-click, Ctrl/Cmd-click to extend, or use the From–To fields. A range such as John 3:16-18 is one service item; the projector still shows each verse as its own slide.
 

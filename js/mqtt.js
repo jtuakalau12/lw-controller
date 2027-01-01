@@ -107,7 +107,9 @@ function parsePublish(firstByte, payload) {
   return decoder.decode(payload.subarray(offset));
 }
 
-function connectLink({ url, topic, clientId, onMessage, onReadyChange }) {
+function connectLink({ url, urls, topic, clientId, onMessage, onReadyChange }) {
+  const list = (urls && urls.length ? urls : [url]).filter(Boolean);
+  let urlIndex = 0;
   let socket = null;
   let closed = false;
   let buffer = new Uint8Array(0);
@@ -207,6 +209,7 @@ function connectLink({ url, topic, clientId, onMessage, onReadyChange }) {
     setReady(false);
     stopTimers();
     attempt += 1;
+    urlIndex = nextUrlIndex(urlIndex, list.length);
     const wait = Math.min(12000, 800 * 2 ** Math.min(attempt, 4));
     reconnectTimer = setTimeout(connect, wait);
   }
@@ -218,8 +221,13 @@ function connectLink({ url, topic, clientId, onMessage, onReadyChange }) {
     stopTimers();
     setReady(false);
     buffer = new Uint8Array(0);
+    const currentUrl = list[urlIndex % Math.max(list.length, 1)];
+    if (!currentUrl) {
+      scheduleReconnect();
+      return;
+    }
     try {
-      socket = new WebSocket(url, ["mqtt"]);
+      socket = new WebSocket(currentUrl, ["mqtt"]);
     } catch {
       scheduleReconnect();
       return;
@@ -270,6 +278,13 @@ function connectLink({ url, topic, clientId, onMessage, onReadyChange }) {
   };
 }
 
+export function nextUrlIndex(index, length) {
+  if (!length) {
+    return 0;
+  }
+  return (Number(index) + 1) % length;
+}
+
 export function connectMqtt({
   urls = DEFAULT_URLS,
   topic,
@@ -277,40 +292,24 @@ export function connectMqtt({
   onMessage,
   onStatus,
 } = {}) {
-  let onlineCount = 0;
-
-  function reportStatus() {
-    onStatus?.(onlineCount > 0 ? "online" : "connecting");
-  }
-
-  const links = urls.map((url, index) =>
-    connectLink({
-      url,
-      topic,
-      clientId: `${clientId}${index}`,
-      onMessage,
-      onReadyChange(ready) {
-        onlineCount += ready ? 1 : -1;
-        if (onlineCount < 0) {
-          onlineCount = 0;
-        }
-        reportStatus();
-      },
-    })
-  );
-
-  reportStatus();
+  const list = (urls || []).filter(Boolean);
+  onStatus?.("connecting");
+  const link = connectLink({
+    urls: list,
+    topic,
+    clientId,
+    onMessage,
+    onReadyChange(ready) {
+      onStatus?.(ready ? "online" : "connecting");
+    },
+  });
 
   return {
     publish(message, options) {
-      for (const link of links) {
-        link.publish(message, options);
-      }
+      link.publish(message, options);
     },
     close() {
-      for (const link of links) {
-        link.close();
-      }
+      link.close();
     },
   };
 }

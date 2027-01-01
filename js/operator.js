@@ -9,23 +9,37 @@ import {
   shouldCommitEditedField,
   verseCount,
 } from "./bible.js";
+import {
+  deleteMediaSlides,
+  getMediaSlides,
+  loadCatalogJson,
+  putMediaSlides,
+} from "./cache.js";
 import { filesToMediaSlides, MEDIA_ACCEPT, titleFromFilename } from "./media.js";
 import {
+  buildSongIndex,
   firstLyricLines,
+  foldSearchText,
   isTonganHymn,
   loadCustomSongs,
-  matchingLyricLine,
   mergeSongs,
   parseSongBody,
   saveCustomSongs,
+  searchSongIndex,
   slugify,
   songBodyFromSections,
-  songSearchRank,
   songSlides,
 } from "./songs.js";
 import { createSync, IDLE_STATE } from "./sync.js";
 
 const SERVICE_KEY = "lw-presentation-service";
+const SONG_WINDOW = 40;
+const SONG_ROW_PX = 112;
+const DEFAULT_SERVICE = [
+  { id: "item-doxology", type: "song", songId: "doxology" },
+  { id: "item-grace", type: "song", songId: "amazing-grace" },
+  { id: "item-john", type: "bible", ref: "John 3:16" },
+];
 const sync = createSync("operator");
 
 const els = {
@@ -69,8 +83,14 @@ const els = {
 
 let bible = null;
 let songs = [];
+let songIndex = [];
 let customSongs = loadCustomSongs();
-let service = loadService();
+let service = [];
+let persistChain = Promise.resolve();
+const songTabState = {
+  songs: { hits: [], bound: false },
+  hymns: { hits: [], bound: false },
+};
 let currentItem = 0;
 let currentSlide = 0;
 let liveSlides = [];
@@ -87,7 +107,7 @@ const biblePick = {
 };
 let verseGesture = null;
 
-function loadService() {
+function loadServiceMeta() {
   try {
     const raw = localStorage.getItem(SERVICE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
@@ -97,15 +117,55 @@ function loadService() {
   } catch {
     /* use default */
   }
-  return [
-    { id: "item-doxology", type: "song", songId: "doxology" },
-    { id: "item-grace", type: "song", songId: "amazing-grace" },
-    { id: "item-john", type: "bible", ref: "John 3:16" },
-  ];
+  return DEFAULT_SERVICE.map((item) => ({ ...item }));
+}
+
+function slimServiceItem(item) {
+  if (!isMediaItem(item)) {
+    return item;
+  }
+  return {
+    id: item.id,
+    type: item.type,
+    kind: item.kind,
+    title: item.title,
+    slides: (item.slides || []).map((slide) => ({ name: slide.name })),
+  };
+}
+
+async function hydrateService() {
+  const items = loadServiceMeta();
+  const next = [];
+  for (const item of items) {
+    if (!isMediaItem(item)) {
+      next.push(item);
+      continue;
+    }
+    const stored = await getMediaSlides(item.id);
+    const slides = stored?.length
+      ? stored
+      : (item.slides || []).filter((slide) => slide?.image || slide?.src);
+    next.push({ ...item, slides });
+  }
+  return next;
+}
+
+async function persistService() {
+  try {
+    localStorage.setItem(SERVICE_KEY, JSON.stringify(service.map(slimServiceItem)));
+  } catch {
+    /* quota: media lives in IndexedDB */
+  }
+  await Promise.all(
+    service.filter(isMediaItem).map((item) => putMediaSlides(item.id, item.slides || []))
+  );
 }
 
 function saveService() {
-  localStorage.setItem(SERVICE_KEY, JSON.stringify(service));
+  persistChain = persistChain.then(persistService).catch((error) => {
+    console.error(error);
+  });
+  return persistChain;
 }
 
 function songById(id) {
@@ -202,6 +262,7 @@ function currentState() {
     lines: slide.lines,
     footer: slide.footer,
     image: slide.image || slide.src || "",
+    hasImage: Boolean(slide.image || slide.src),
     slideIndex: currentSlide,
     slideCount: liveSlides.length,
   };
@@ -556,6 +617,10 @@ function moveItem(index, direction) {
 
 function removeItem(index) {
   const removingCurrent = index === currentItem;
+  const removed = service[index];
+  if (isMediaItem(removed)) {
+    deleteMediaSlides(removed.id).catch(() => {});
+  }
   service = service.filter((_, itemIndex) => itemIndex !== index);
   saveService();
   const nextIndex = Math.min(currentItem, Math.max(service.length - 1, 0));
@@ -595,6 +660,10 @@ function itemKindLabel(item) {
 }
 
 function addPassage(ref) {
+  if (!bible) {
+    els.bibleStatus.textContent = "Loading Bible…";
+    return;
+  }
   const passage = passageSlides(bible, ref);
   if (!passage) {
     els.bibleStatus.textContent = "That reference was not found.";
@@ -639,19 +708,35 @@ async function queueMediaFiles(fileList) {
     return;
   }
   els.mediaStatus.textContent = files.length === 1 ? "Reading file…" : `Reading ${files.length} files…`;
-  const result = await filesToMediaSlides(files);
-  pendingMedia = pendingMedia.concat(result.slides);
-  if (!els.mediaTitle.value.trim() && result.slides.length) {
-    const firstName = files[0]?.name || result.slides[0].name;
+  const started = pendingMedia.length;
+  const result = await filesToMediaSlides(files, {
+    onSlide(slide, info) {
+      pendingMedia.push(slide);
+      renderPendingMedia();
+      if (info?.total) {
+        els.mediaStatus.textContent = `Reading ${info.done} of ${info.total}…`;
+      }
+    },
+    onProgress(info) {
+      if (info?.total) {
+        els.mediaStatus.textContent = `Reading ${info.done} of ${info.total}…`;
+      }
+    },
+  });
+  if (pendingMedia.length === started) {
+    pendingMedia = pendingMedia.concat(result.slides);
+  }
+  if (!els.mediaTitle.value.trim() && pendingMedia.length) {
+    const firstName = files[0]?.name || pendingMedia[started]?.name;
     els.mediaTitle.value = titleFromFilename(firstName) || "Image";
   }
   renderPendingMedia();
-  if (!result.slides.length) {
+  const addedCount = pendingMedia.length - started;
+  if (!addedCount) {
     els.mediaStatus.textContent = result.warning || "No images found.";
     return;
   }
-  const added =
-    result.slides.length === 1 ? "1 slide ready." : `${result.slides.length} slides ready.`;
+  const added = addedCount === 1 ? "1 slide ready." : `${addedCount} slides ready.`;
   els.mediaStatus.textContent = result.warning ? `${added} ${result.warning}` : added;
 }
 
@@ -674,14 +759,12 @@ function addMediaToService() {
     slides: pendingMedia.map((slide) => ({ name: slide.name, image: slide.image })),
   };
   service.push(item);
-  try {
-    saveService();
-  } catch {
-    service.pop();
+  saveService().catch(() => {
+    service = service.filter((row) => row.id !== item.id);
     els.mediaStatus.textContent =
       "This browser is out of space. Remove an image from the service order, or export a smaller PNG or JPG.";
-    return;
-  }
+    renderService();
+  });
   const count = item.slides.length;
   pendingMedia = [];
   renderPendingMedia();
@@ -693,9 +776,9 @@ function addMediaToService() {
   selectItem(service.length - 1, 0);
 }
 
-function songsForTab(tab) {
-  return songs.filter((song) =>
-    tab === "hymns" ? isTonganHymn(song) : !isTonganHymn(song)
+function songsForTabIndex(tab) {
+  return songIndex.filter((entry) =>
+    tab === "hymns" ? isTonganHymn(entry.song) : !isTonganHymn(entry.song)
   );
 }
 
@@ -704,7 +787,85 @@ function renderSongs() {
   renderSongTab("hymns");
 }
 
-function renderSongTab(tab) {
+function songRow(hit) {
+  const song = hit.entry.song;
+  const li = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "song-item";
+  button.textContent = song.title;
+  const small = document.createElement("small");
+  small.textContent = songLibraryLabel(song);
+  const preview = document.createElement("span");
+  preview.className = "lyric-preview";
+  const firstLines = firstLyricLines(song);
+  preview.textContent = hit.hit || firstLines.join(" · ");
+  button.append(small);
+  if (hit.hit || firstLines.length) {
+    button.append(preview);
+  }
+  button.addEventListener("click", () => addSong(song.id));
+  button.addEventListener("dblclick", () => fillEditor(song));
+  li.append(button);
+  return li;
+}
+
+function spacer(height) {
+  const li = document.createElement("li");
+  li.className = "song-spacer";
+  li.style.height = `${Math.max(0, height)}px`;
+  return li;
+}
+
+function paintSongWindow(tab) {
+  const isHymns = tab === "hymns";
+  const list = isHymns ? els.hymnList : els.songList;
+  const state = songTabState[tab];
+  if (!list || !state) {
+    return;
+  }
+  const hits = state.hits;
+  const start = Math.max(0, Math.floor(list.scrollTop / SONG_ROW_PX) - 4);
+  const end = Math.min(hits.length, start + SONG_WINDOW);
+  list.replaceChildren();
+  const top = start * SONG_ROW_PX;
+  const bottom = (hits.length - end) * SONG_ROW_PX;
+  if (top) {
+    list.append(spacer(top));
+  }
+  for (let index = start; index < end; index += 1) {
+    list.append(songRow(hits[index]));
+  }
+  if (bottom) {
+    list.append(spacer(bottom));
+  }
+}
+
+function bindSongListScroll(tab) {
+  const isHymns = tab === "hymns";
+  const list = isHymns ? els.hymnList : els.songList;
+  const state = songTabState[tab];
+  if (!list || !state || state.bound) {
+    return;
+  }
+  state.bound = true;
+  let frame = 0;
+  list.addEventListener(
+    "scroll",
+    () => {
+      if (frame) {
+        return;
+      }
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        paintSongWindow(tab);
+      });
+    },
+    { passive: true }
+  );
+}
+
+function renderSongTab(tab, { resetScroll = false } = {}) {
   const isHymns = tab === "hymns";
   const input = isHymns ? els.hymnSearch : els.songSearch;
   const list = isHymns ? els.hymnList : els.songList;
@@ -713,52 +874,30 @@ function renderSongTab(tab) {
     return;
   }
   const needle = input.value;
-  const pool = songsForTab(tab);
-  const matches = pool
-    .map((song) => ({ song, rank: songSearchRank(song, needle) }))
-    .filter((item) => !foldSearchNeedle(needle) || item.rank > 0)
-    .sort(
-      (a, b) => a.rank - b.rank || a.song.title.localeCompare(b.song.title)
-    );
-  list.replaceChildren();
+  const pool = songsForTabIndex(tab);
+  const hits = searchSongIndex(pool, needle);
+  songTabState[tab].hits = hits;
   if (count) {
-    if (foldSearchNeedle(needle)) {
+    if (foldSearchText(needle)) {
       const noun = isHymns
-        ? matches.length === 1
+        ? hits.length === 1
           ? "hymn"
           : "hymns"
-        : matches.length === 1
+        : hits.length === 1
           ? "song"
           : "songs";
-      count.textContent = `${matches.length} matching ${noun}`;
+      count.textContent = `${hits.length} matching ${noun}`;
     } else {
       count.textContent = isHymns
         ? `${pool.length} Tongan hymns`
         : `${pool.length} songs`;
     }
   }
-  matches.forEach(({ song }) => {
-    const li = document.createElement("li");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "song-item";
-    button.textContent = song.title;
-    const small = document.createElement("small");
-    small.textContent = songLibraryLabel(song);
-    const preview = document.createElement("span");
-    preview.className = "lyric-preview";
-    const hit = matchingLyricLine(song, needle);
-    const firstLines = firstLyricLines(song);
-    preview.textContent = hit || firstLines.join(" · ");
-    button.append(small);
-    if (hit || firstLines.length) {
-      button.append(preview);
-    }
-    button.addEventListener("click", () => addSong(song.id));
-    button.addEventListener("dblclick", () => fillEditor(song));
-    li.append(button);
-    list.append(li);
-  });
+  bindSongListScroll(tab);
+  if (resetScroll) {
+    list.scrollTop = 0;
+  }
+  paintSongWindow(tab);
 }
 
 function selectedPassage() {
@@ -1082,10 +1221,6 @@ function applyBibleRefInput() {
   renderBiblePicker();
 }
 
-function foldSearchNeedle(needle) {
-  return String(needle || "").trim();
-}
-
 function songLibraryLabel(song) {
   if (isTonganHymn(song)) {
     if (song.folder === "HIMI") {
@@ -1137,6 +1272,7 @@ function saveSong() {
   customSongs = [...customSongs.filter((item) => item.id !== id), song];
   saveCustomSongs(customSongs);
   songs = mergeSongs(songs.filter((item) => item.builtin), customSongs);
+  songIndex = buildSongIndex(songs);
   editingId = id;
   els.songStatus.textContent = `Saved ${title}.`;
   renderSongs();
@@ -1151,6 +1287,7 @@ function deleteSong() {
   customSongs = customSongs.filter((song) => song.id !== editingId);
   saveCustomSongs(customSongs);
   songs = mergeSongs(songs.filter((item) => item.builtin), customSongs);
+  songIndex = buildSongIndex(songs);
   service = service.filter((item) => item.songId !== editingId);
   saveService();
   editingId = null;
@@ -1170,6 +1307,12 @@ function showTab(name) {
   document.querySelector("#tab-bible").hidden = name !== "bible";
   document.querySelector("#tab-media").hidden = name !== "media";
   document.querySelector("#tab-edit").hidden = name !== "edit";
+  if (name === "songs" || name === "hymns") {
+    requestAnimationFrame(() => paintSongWindow(name));
+  }
+  if (name === "bible" && !bible && els.bibleStatus && !els.bibleStatus.textContent) {
+    els.bibleStatus.textContent = "Loading Bible…";
+  }
 }
 
 function showFlow(name) {
@@ -1186,17 +1329,35 @@ function showFlow(name) {
   });
 }
 
-async function start() {
-  const [bibleResponse, songResponse] = await Promise.all([
-    fetch("data/bible.json"),
-    fetch("data/songs.json"),
-  ]);
-  bible = await bibleResponse.json();
-  const songData = await songResponse.json();
-  songs = mergeSongs(songData.songs || [], customSongs);
+function applySongs(songData) {
+  songs = mergeSongs(songData?.songs || [], customSongs);
+  songIndex = buildSongIndex(songs);
   renderSongs();
+  const item = service[currentItem];
+  if (item?.type === "song") {
+    liveSlides = slidesForItem(item);
+    currentSlide = firstLyricIndex(liveSlides);
+  }
+  renderService();
+}
+
+function applyBible(data) {
+  bible = data;
   renderBiblePicker();
+  const item = service[currentItem];
+  if (item?.type === "bible") {
+    liveSlides = slidesForItem(item);
+    currentSlide = firstLyricIndex(liveSlides);
+  }
+  renderService();
+}
+
+async function start() {
+  if (els.songCount) {
+    els.songCount.textContent = "Loading songs…";
+  }
   renderPendingMedia();
+  service = await hydrateService();
   if (service.length) {
     currentItem = 0;
     liveSlides = slidesForItem(service[0]);
@@ -1204,6 +1365,22 @@ async function start() {
   }
   renderService();
   setMode("logo");
+  const songData = await loadCatalogJson("data/songs.json", {
+    key: "songs",
+    onUpdate: applySongs,
+  });
+  applySongs(songData);
+  loadCatalogJson("data/bible.json", {
+    key: "bible",
+    onUpdate: applyBible,
+  })
+    .then(applyBible)
+    .catch((error) => {
+      if (els.bibleStatus) {
+        els.bibleStatus.textContent = "Could not load the Bible.";
+      }
+      console.error(error);
+    });
 }
 
 document.querySelector("#open-projector").addEventListener("click", () => {
@@ -1232,8 +1409,10 @@ document.querySelector("#send-live").addEventListener("click", sendLive);
 document.querySelector("#prev-slide").addEventListener("click", () => step(-1));
 document.querySelector("#next-slide").addEventListener("click", () => step(1));
 document.querySelector("#clear-service").addEventListener("click", () => {
+  const mediaIds = service.filter(isMediaItem).map((item) => item.id);
   service = [];
   saveService();
+  mediaIds.forEach((id) => deleteMediaSlides(id).catch(() => {}));
   selectItem(0, 0);
 });
 document.querySelector("#add-passage").addEventListener("click", () =>
@@ -1290,8 +1469,8 @@ document.addEventListener("paste", (event) => {
   event.preventDefault();
   queueMediaFiles(files);
 });
-els.songSearch.addEventListener("input", () => renderSongTab("songs"));
-els.hymnSearch.addEventListener("input", () => renderSongTab("hymns"));
+els.songSearch.addEventListener("input", () => renderSongTab("songs", { resetScroll: true }));
+els.hymnSearch.addEventListener("input", () => renderSongTab("hymns", { resetScroll: true }));
 els.bibleRef.addEventListener("input", applyBibleRefInput);
 els.bibleRef.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -1380,6 +1559,6 @@ document.addEventListener("keydown", (event) => {
 });
 
 start().catch((error) => {
-  els.liveLabel.textContent = "Could not load the Bible or song library.";
+  els.liveLabel.textContent = "Could not load the song library.";
   console.error(error);
 });

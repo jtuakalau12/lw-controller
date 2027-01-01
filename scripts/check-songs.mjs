@@ -2,9 +2,11 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  buildSongIndex,
   foldSearchText,
   isTonganHymn,
   mergeSongs,
+  searchSongIndex,
   songSearchRank,
   SONGS_SCHEMA,
 } from "../js/songs.js";
@@ -140,11 +142,16 @@ const searches = [
   ["anoint me", 1, "ANOINT ME"],
 ];
 
+const songIndex = buildSongIndex(hydrated);
 for (const [needle, rank, titlePrefix] of searches) {
   const hits = hydrated
     .map((song) => ({ song, rank: songSearchRank(song, needle) }))
     .filter((item) => item.rank > 0)
     .sort((a, b) => a.rank - b.rank || a.song.title.localeCompare(b.song.title));
+  const indexed = searchSongIndex(songIndex, needle);
+  if (!indexed.length || indexed[0].entry.song.title !== hits[0]?.song.title || indexed[0].rank !== hits[0]?.rank) {
+    fail(`indexed search ${JSON.stringify(needle)} drifted from songSearchRank`);
+  }
   if (!hits.length) {
     fail(`search ${JSON.stringify(needle)} missed`);
     continue;
