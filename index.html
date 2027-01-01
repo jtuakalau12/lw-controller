@@ -18,8 +18,8 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/png" href="assets/favicon.png">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="css/app.css">
-    <script type="module" src="js/operator.js"></script>
+    <link rel="stylesheet" href="css/app.css?v=service-verses-4">
+    <script type="module" src="js/operator.js?v=service-verses-4"></script>
   </head>
   <body data-flow="library">
     <header class="app-header">
@@ -191,8 +191,17 @@
           </div>
         </div>
         <div class="panel-body">
+          <label class="service-song-pick">
+            Find a song
+            <input id="service-song-search" type="search" placeholder="Title, first line, or any lyric">
+          </label>
+          <ul class="list service-song-results" id="service-song-results"></ul>
           <ol class="list" id="service-list"></ol>
-          <p class="help">Tap a song, Tongan hymn, Bible passage, or Image to add it here. Reorder, then Show live to send it to the projector.</p>
+          <div class="service-verses" id="service-verses">
+            <p class="muted" id="service-verse-label">Verses</p>
+            <div class="service-verse-deck" id="service-verse-deck"></div>
+          </div>
+          <p class="help">Tap a song in the order, or find one when needed. Scroll or flick through each verse. Show live sends the current verse to the projector.</p>
         </div>
       </section>
 

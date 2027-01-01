@@ -31,7 +31,7 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 The operator reads left to right: **Songs → Service order → Live show**. On a phone, those are the three steps at the top.
 
 1. **Songs** — search and tap a song or Tongan hymn to add it. Bible and **Image** are in the same column.
-2. **Service order** — reorder with ↑ ↓, remove with ✕. Tap an item to load its slides without sending them yet.
+2. **Service order** — reorder with ↑ ↓, remove with ✕. Tap a song to select it, or find a song when needed. Scroll or flick through each verse. Show live sends the current verse.
 3. **Live show** — press **Show live** or **Next** (or tap a slide row) to send the current slide to the projector. Click **Open projector** for `present.html`.
 4. Use **Logo**, **Blank**, or **Black** between items. Arrow keys still work on a laptop.
 
