@@ -31,8 +31,8 @@ Click **Open projector**, move that window to the display, and press `F` for ful
 The operator reads left to right: **Songs → Service order → Live show**. On a phone, those are the three steps at the top.
 
 1. **Songs** — search and tap a song or Tongan hymn to add it. Bible and **Image** are in the same column.
-2. **Service order** — reorder with ↑ ↓, remove with ✕. Tap a song to select it, or find a song when needed. Scroll or flick through each verse. Show live sends the current verse.
-3. **Live show** — press **Show live** or **Next** (or tap a slide row) to send the current slide to the projector. Click **Open projector** for `present.html`.
+2. **Service order** — reorder with ↑ ↓, remove with ✕. Tap a song to select it, or find a song when needed.
+3. **Live show** — tap a verse, or flick through the verses. Press **Show live** or **Next** to send the current slide to the projector. Click **Open projector** for `present.html`.
 4. Use **Logo**, **Blank**, or **Black** between items. Arrow keys still work on a laptop.
 
 **Image** accepts PNG, JPG, or WEBP (drop several files for a multi-slide item). Pictures stay in this browser and show full-screen on the projector window opened from this computer. Phones following the live channel still get songs and Bible slides; they will not receive the picture unless it is hosted separately. For PowerPoint, export slides as images (**File → Export** or **Save As**, PNG or JPG) and drop those files. For Keynote, use **File → Export To → Images**. A `.pptx` or `.key` upload uses the pictures stored in the file (or the first picture if the slides are text-only).
